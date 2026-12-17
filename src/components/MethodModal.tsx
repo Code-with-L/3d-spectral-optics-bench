@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
 import { GLASS_CATALOG, METAL_INFO } from '../physics/materials';
 import type { EngineStats } from '../physics/types';
@@ -11,6 +11,49 @@ interface MethodModalProps {
 }
 
 export const MethodModal: React.FC<MethodModalProps> = ({ open, stats, webgpuError, onClose }) => {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  const titleId = useId();
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!open) return;
+    restoreFocusRef.current = document.activeElement as HTMLElement | null;
+    const dialog = dialogRef.current;
+    dialog?.focus();
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (e.key !== 'Tab' || !dialog) return;
+      const focusables = dialog.querySelectorAll<HTMLElement>(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+      );
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      restoreFocusRef.current?.focus();
+    };
+  }, [open]);
+
   if (!open) return null;
   return (
     <div
@@ -18,12 +61,17 @@ export const MethodModal: React.FC<MethodModalProps> = ({ open, stats, webgpuErr
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl bg-[#0d1119] border border-slate-600/35 shadow-2xl p-5 space-y-4 text-xs text-slate-300 leading-relaxed"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl bg-[#0d1119] border border-slate-600/35 shadow-2xl p-5 space-y-4 text-xs text-slate-300 leading-relaxed outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4 border-b border-slate-700/40 pb-3">
           <div>
-            <h2 className="text-base font-semibold text-slate-100 tracking-tight">
+            <h2 id={titleId} className="text-base font-semibold text-slate-100 tracking-tight">
               Spectral Bench — Method, Physics &amp; Limits
             </h2>
             <p className="text-[11px] text-slate-400 mt-0.5">
@@ -33,9 +81,10 @@ export const MethodModal: React.FC<MethodModalProps> = ({ open, stats, webgpuErr
           </div>
           <button
             onClick={onClose}
+            aria-label="Close method dialog"
             className="h-7 w-7 rounded-md bg-slate-900 border border-slate-700/60 text-slate-300 hover:text-white flex items-center justify-center cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
