@@ -9,8 +9,16 @@ import { ScreenInspector } from './components/ScreenInspector';
 import { TopBar } from './components/TopBar';
 import { ValidationPanel } from './components/ValidationPanel';
 import { Viewport } from './components/Viewport';
-import { PRESETS, cloneCamera, clonePart, createPart, loadPresetState, nextPartId } from './physics/presets';
-import { decodeSceneFromHash, encodeSceneToHash } from './physics/serialize';
+import {
+  PRESETS,
+  cloneCamera,
+  clonePart,
+  cloneSceneState,
+  createPart,
+  loadPresetState,
+  nextPartId,
+} from './physics/presets';
+import { decodeSceneFromHash, decodeSceneFromJson, encodeSceneToHash, encodeSceneToJson } from './physics/serialize';
 import type { CameraState, EngineStats, OpticalPart, PartKind, RenderSettings, SceneState } from './physics/types';
 
 type DockTab = 'part' | 'screen' | 'verify' | 'scene';
@@ -57,19 +65,20 @@ export function App() {
   const [webgpuError, setWebgpuError] = useState<string | undefined>(undefined);
   const [stats, setStats] = useState<EngineStats>(INITIAL_STATS);
 
-  // Undo / Redo stacks storing part arrays
-  const undoStackRef = useRef<OpticalPart[][]>([]);
-  const redoStackRef = useRef<OpticalPart[][]>([]);
+  // Undo / Redo stacks storing full scene snapshots
+  const undoStackRef = useRef<SceneState[]>([]);
+  const redoStackRef = useRef<SceneState[]>([]);
   const dragSnapshotRef = useRef<OpticalPart[] | null>(null);
   const [historyMeta, setHistoryMeta] = useState({ undo: 0, redo: 0 });
+  const [importError, setImportError] = useState<string | null>(null);
 
   const syncHistoryMeta = useCallback(() => {
     setHistoryMeta({ undo: undoStackRef.current.length, redo: redoStackRef.current.length });
   }, []);
 
   const pushUndo = useCallback(
-    (snapshot: OpticalPart[]) => {
-      undoStackRef.current.push(snapshot.map(clonePart));
+    (snapshot: SceneState) => {
+      undoStackRef.current.push(cloneSceneState(snapshot));
       if (undoStackRef.current.length > 50) undoStackRef.current.shift();
       redoStackRef.current = [];
       syncHistoryMeta();
@@ -91,7 +100,7 @@ export function App() {
     (id: string) => {
       if (id === 'custom') return;
       setScene((prev) => {
-        pushUndo(prev.parts);
+        pushUndo(prev);
         const next = loadPresetState(id, {
           backendPref: prev.settings.backendPref,
           photonsPerFrame: prev.settings.photonsPerFrame,
@@ -121,7 +130,7 @@ export function App() {
         if (commitHistory) {
           const snap = dragSnapshotRef.current ?? prev.parts;
           dragSnapshotRef.current = null;
-          pushUndo(snap);
+          pushUndo({ ...prev, parts: snap });
         }
         const parts = prev.parts.map((p) =>
           p.id === id ? { ...p, ...patch, coating: patch.coating ? { ...p.coating, ...patch.coating } : p.coating } : p,
@@ -137,7 +146,7 @@ export function App() {
     (kind: PartKind) => {
       setScene((prev) => {
         if (prev.parts.length >= 24) return prev;
-        pushUndo(prev.parts);
+        pushUndo(prev);
         const p = createPart(kind);
         setSelectedPartId(p.id);
         setDockTab('part');
@@ -154,7 +163,7 @@ export function App() {
         if (prev.parts.length >= 24) return prev;
         const src = prev.parts.find((p) => p.id === id);
         if (!src) return prev;
-        pushUndo(prev.parts);
+        pushUndo(prev);
         const copy: OpticalPart = {
           ...clonePart(src),
           id: nextPartId(src.kind.slice(0, 3)),
@@ -172,7 +181,7 @@ export function App() {
   const handleDeletePart = useCallback(
     (id: string) => {
       setScene((prev) => {
-        pushUndo(prev.parts);
+        pushUndo(prev);
         const nextParts = prev.parts.filter((p) => p.id !== id);
         setSelectedPartId((cur) => (cur === id ? (nextParts[0]?.id ?? null) : cur));
         return { ...prev, presetId: 'custom', parts: nextParts };
@@ -183,26 +192,58 @@ export function App() {
   );
 
   const handleUndo = useCallback(() => {
-    const prevParts = undoStackRef.current.pop();
-    if (!prevParts) return;
-    setScene((cur) => {
-      redoStackRef.current.push(cur.parts.map(clonePart));
-      syncHistoryMeta();
-      return { ...cur, parts: prevParts };
-    });
+    const target = undoStackRef.current.pop();
+    if (!target) return;
+    redoStackRef.current.push(cloneSceneState(scene));
+    syncHistoryMeta();
+    setSelectedPartId((cur) => (target.parts.some((p) => p.id === cur) ? cur : (target.parts[0]?.id ?? null)));
+    setScene(target);
     setSceneVersion((v) => v + 1);
-  }, [syncHistoryMeta]);
+    setCameraVersion((v) => v + 1);
+  }, [scene, syncHistoryMeta]);
 
   const handleRedo = useCallback(() => {
-    const nextParts = redoStackRef.current.pop();
-    if (!nextParts) return;
-    setScene((cur) => {
-      undoStackRef.current.push(cur.parts.map(clonePart));
-      syncHistoryMeta();
-      return { ...cur, parts: nextParts };
-    });
+    const target = redoStackRef.current.pop();
+    if (!target) return;
+    undoStackRef.current.push(cloneSceneState(scene));
+    syncHistoryMeta();
+    setSelectedPartId((cur) => (target.parts.some((p) => p.id === cur) ? cur : (target.parts[0]?.id ?? null)));
+    setScene(target);
     setSceneVersion((v) => v + 1);
-  }, [syncHistoryMeta]);
+    setCameraVersion((v) => v + 1);
+  }, [scene, syncHistoryMeta]);
+
+  const handleExportScene = useCallback(() => {
+    const blob = new Blob([encodeSceneToJson(scene)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `spectral-bench-${scene.presetId}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    // Revoking synchronously would cancel the download in Chromium
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }, [scene]);
+
+  const handleImportScene = useCallback(
+    (file: File) => {
+      void file.text().then((text) => {
+        const next = decodeSceneFromJson(text);
+        if (!next) {
+          setImportError(`Could not read a valid scene from ${file.name}`);
+          return;
+        }
+        setImportError(null);
+        pushUndo(scene);
+        setScene(next);
+        setSelectedPartId(next.parts[0]?.id ?? null);
+        setSceneVersion((v) => v + 1);
+        setCameraVersion((v) => v + 1);
+      });
+    },
+    [scene, pushUndo],
+  );
 
   const handleUpdateCamera = useCallback((camera: CameraState) => {
     setScene((prev) => ({ ...prev, camera }));
@@ -407,6 +448,9 @@ export function App() {
                   onResetPreset={() =>
                     handleSelectPreset(scene.presetId === 'custom' ? 'prism-rainbow' : scene.presetId)
                   }
+                  onExportScene={handleExportScene}
+                  onImportScene={handleImportScene}
+                  importError={importError}
                 />
               )}
             </div>

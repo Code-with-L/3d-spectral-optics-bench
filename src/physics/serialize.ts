@@ -9,6 +9,12 @@ interface CompactScene {
   s: Partial<RenderSettings>;
 }
 
+/** Versioned envelope written by `encodeSceneToJson` and accepted by `decodeSceneFromJson`. */
+export interface SceneFile {
+  version: 1;
+  scene: CompactScene;
+}
+
 const DEFAULT_KEYS: (keyof OpticalPart)[] = [
   'name',
   'enabled',
@@ -59,6 +65,27 @@ function stripPart(part: OpticalPart): Partial<OpticalPart> {
   return out as Partial<OpticalPart>;
 }
 
+function toCompact(scene: SceneState): CompactScene {
+  return {
+    v: 1,
+    pr: scene.presetId,
+    p: scene.parts.map(stripPart),
+    c: scene.camera,
+    s: {
+      seed: scene.settings.seed,
+      maxDepth: scene.settings.maxDepth,
+      exposureEV: scene.settings.exposureEV,
+      ambientLevel: scene.settings.ambientLevel,
+      gamutMap: scene.settings.gamutMap,
+      toneMap: scene.settings.toneMap,
+      showRays: scene.settings.showRays,
+      rayDensity: scene.settings.rayDensity,
+      splitRgb: scene.settings.splitRgb,
+      splitPos: scene.settings.splitPos,
+    },
+  };
+}
+
 function toBase64Url(str: string): string {
   const bytes = new TextEncoder().encode(str);
   let bin = '';
@@ -102,26 +129,42 @@ function isValidCamera(c: unknown): c is CameraState {
   return true;
 }
 
+/**
+ * Shared validation + reconstruction for every serialized scene (URL hash or JSON file).
+ *
+ * Contract: returns `null` for any invalid payload (wrong version, missing fields, invalid
+ * camera, null/non-finite numbers). Parts with an unknown kind are dropped; if no parts
+ * survive, returns `null`. Never throws.
+ */
+function decodeCompact(raw: unknown): SceneState | null {
+  try {
+    const payload = raw as CompactScene;
+    if (!payload || payload.v !== 1 || !Array.isArray(payload.p) || !isValidCamera(payload.c)) return null;
+    if (payload.s && typeof payload.s === 'object' && hasBadValues(payload.s as unknown as Record<string, unknown>)) {
+      return null;
+    }
+    const items = payload.p.filter((item): item is Partial<OpticalPart> & { kind: PartKind } => {
+      if (typeof item?.kind !== 'string' || !KNOWN_KINDS.has(item.kind)) return false;
+      if (typeof item.id !== 'string') return false;
+      return !hasBadValues(item as unknown as Record<string, unknown>);
+    });
+    const parts: OpticalPart[] = items.slice(0, 24).map((item) => createPart(item.kind, item));
+    if (parts.length === 0) return null;
+    reservePartIds(parts.map((p) => p.id));
+    const settings: RenderSettings = { ...createDefaultSettings(), ...(payload.s ?? {}) };
+    return {
+      presetId: payload.pr || 'custom',
+      parts,
+      camera: payload.c,
+      settings,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function encodeSceneToHash(scene: SceneState): string {
-  const payload: CompactScene = {
-    v: 1,
-    pr: scene.presetId,
-    p: scene.parts.map(stripPart),
-    c: scene.camera,
-    s: {
-      seed: scene.settings.seed,
-      maxDepth: scene.settings.maxDepth,
-      exposureEV: scene.settings.exposureEV,
-      ambientLevel: scene.settings.ambientLevel,
-      gamutMap: scene.settings.gamutMap,
-      toneMap: scene.settings.toneMap,
-      showRays: scene.settings.showRays,
-      rayDensity: scene.settings.rayDensity,
-      splitRgb: scene.settings.splitRgb,
-      splitPos: scene.settings.splitPos,
-    },
-  };
-  return `#s=${toBase64Url(JSON.stringify(payload))}`;
+  return `#s=${toBase64Url(JSON.stringify(toCompact(scene)))}`;
 }
 
 /**
@@ -135,26 +178,27 @@ export function decodeSceneFromHash(hash: string): SceneState | null {
   try {
     const m = hash.match(/s=([A-Za-z0-9_-]+)/);
     if (!m) return null;
-    const raw = JSON.parse(fromBase64Url(m[1])) as CompactScene;
-    if (!raw || raw.v !== 1 || !Array.isArray(raw.p) || !isValidCamera(raw.c)) return null;
-    if (raw.s && typeof raw.s === 'object' && hasBadValues(raw.s as unknown as Record<string, unknown>)) {
-      return null;
-    }
-    const items = raw.p.filter((item): item is Partial<OpticalPart> & { kind: PartKind } => {
-      if (typeof item?.kind !== 'string' || !KNOWN_KINDS.has(item.kind)) return false;
-      if (typeof item.id !== 'string') return false;
-      return !hasBadValues(item as unknown as Record<string, unknown>);
-    });
-    const parts: OpticalPart[] = items.slice(0, 24).map((item) => createPart(item.kind, item));
-    if (parts.length === 0) return null;
-    reservePartIds(parts.map((p) => p.id));
-    const settings: RenderSettings = { ...createDefaultSettings(), ...(raw.s ?? {}) };
-    return {
-      presetId: raw.pr || 'custom',
-      parts,
-      camera: raw.c,
-      settings,
-    };
+    return decodeCompact(JSON.parse(fromBase64Url(m[1])));
+  } catch {
+    return null;
+  }
+}
+
+/** Serialize a scene to the versioned JSON file format (same payload subset as the URL hash). */
+export function encodeSceneToJson(scene: SceneState): string {
+  const file: SceneFile = { version: 1, scene: toCompact(scene) };
+  return JSON.stringify(file, null, 2);
+}
+
+/**
+ * Decode a scene JSON file. Same contract as `decodeSceneFromHash`: `null` for anything
+ * invalid, never throws.
+ */
+export function decodeSceneFromJson(text: string): SceneState | null {
+  try {
+    const file = JSON.parse(text) as SceneFile;
+    if (!file || file.version !== 1 || !file.scene) return null;
+    return decodeCompact(file.scene);
   } catch {
     return null;
   }

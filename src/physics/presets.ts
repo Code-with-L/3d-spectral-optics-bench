@@ -551,6 +551,15 @@ export function clonePart(p: OpticalPart): OpticalPart {
   return { ...p, coating: { ...p.coating } };
 }
 
+export function cloneSceneState(s: SceneState): SceneState {
+  return {
+    presetId: s.presetId,
+    parts: s.parts.map(clonePart),
+    camera: cloneCamera(s.camera),
+    settings: { ...s.settings },
+  };
+}
+
 export function loadPresetState(presetId: string, prevSettings?: Partial<RenderSettings>): SceneState {
   const preset = PRESETS.find((p) => p.id === presetId) ?? PRESETS[0];
   const settings = createDefaultSettings();
