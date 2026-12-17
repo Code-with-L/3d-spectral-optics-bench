@@ -23,10 +23,7 @@ test('viewport screenshot downloads a valid PNG of the canvas', async ({ page })
     const initFailed = await page.getByText('Renderer Initialization Failed').count();
     const uiError = await page.getByText(/Screenshot is not supported/).count();
     test.skip(deviceLost + initFailed > 0, 'GPU context lost in this environment');
-    expect(
-      download,
-      `no download (uiError=${uiError}, logs=${logs.filter((l) => l.includes('[capture]')).join('; ')})`,
-    ).not.toBeNull();
+    expect(download, `no download (uiError=${uiError}, logs=${logs.slice(-8).join('; ')})`).not.toBeNull();
   }
   expect(download!.suggestedFilename()).toMatch(/\.png$/);
 

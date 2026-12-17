@@ -18,3 +18,13 @@ export function canvasToPngBlob(canvas: HTMLCanvasElement): Blob | null {
     return null;
   }
 }
+
+/** Convert a blob to a data URL (data-URL downloads are the pattern proven to work in headless CI). */
+export function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}

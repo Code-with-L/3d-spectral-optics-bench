@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Camera } from 'lucide-react';
+import { blobToDataUrl } from '../gpu/canvasCapture';
 import { createRenderEngine } from '../gpu/createEngine';
 import type { RenderEngine } from '../gpu/engineInterface';
 import { wavelengthToCss } from '../physics/color';
@@ -441,19 +442,22 @@ export const Viewport: React.FC<ViewportProps> = ({
     setCaptureBusy(true);
     setCaptureError(null);
     try {
+      console.info('[capture] start');
       const blob = await eng.captureFrame();
+      console.info('[capture] blob', blob?.size ?? null);
       if (!blob) {
         setCaptureError('Screenshot is not supported by this backend yet');
         return;
       }
-      const url = URL.createObjectURL(blob);
+      // Data-URL downloads are the pattern proven to work in headless CI (ScreenInspector)
+      const url = await blobToDataUrl(blob);
+      console.info('[capture] dataUrl', url.length);
       const a = document.createElement('a');
       a.href = url;
       a.download = `spectral-bench-${scene.presetId || 'custom'}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`;
       document.body.appendChild(a);
       a.click();
       a.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (err) {
       setCaptureError(err instanceof Error ? err.message : String(err));
     } finally {
