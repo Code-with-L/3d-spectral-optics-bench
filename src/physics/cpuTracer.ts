@@ -7,13 +7,7 @@ import {
   wavelengthToCieXYZ,
 } from './color';
 import { fresnelConductor, fresnelDielectric, fresnelThinFilm } from './fresnel';
-import {
-  BENCH_DEPTH,
-  BENCH_WIDTH,
-  intersectScene,
-  isSourcePart,
-  partBoundingRadius,
-} from './intersect';
+import { BENCH_DEPTH, BENCH_WIDTH, intersectScene, isSourcePart, partBoundingRadius } from './intersect';
 import {
   add3,
   clamp,
@@ -29,13 +23,7 @@ import {
   sub3,
   DEG2RAD,
 } from './math3d';
-import {
-  MGF2_INDEX,
-  MGF2_QW_550_NM,
-  glassAbsorption,
-  glassIndexOfRefraction,
-  metalComplexIndex,
-} from './materials';
+import { MGF2_INDEX, MGF2_QW_550_NM, glassAbsorption, glassIndexOfRefraction, metalComplexIndex } from './materials';
 import { PcgRng, hashSeed3 } from './rng';
 import type { OpticalPart, Ray, RaySegment, Vec3 } from './types';
 
@@ -154,7 +142,7 @@ export function traceDeterministicRay(
     includeBench?: boolean;
     branchReflections?: boolean;
     minFlux?: number;
-  }
+  },
 ): DeterministicTraceResult {
   const maxDepth = options?.maxDepth ?? 16;
   const includeBench = options?.includeBench ?? false;
@@ -230,7 +218,12 @@ export function traceDeterministicRay(
       continue;
     }
 
-    if (hit.surface === 'bench' || hit.surface === 'absorber' || hit.surface === 'rail-metal' || hit.surface === 'emitter') {
+    if (
+      hit.surface === 'bench' ||
+      hit.surface === 'absorber' ||
+      hit.surface === 'rail-metal' ||
+      hit.surface === 'emitter'
+    ) {
       if (cur.isPrimary) primaryExitDir = cur.ray.dir;
       continue;
     }
@@ -340,7 +333,12 @@ export function traceDeterministicRay(
 }
 
 /** Generate exact preview rays per wavelength from all enabled sources for the 3D ray overlay. */
-export function buildOverlayRays(parts: OpticalPart[], rayDensity: number, maxDepth: number, rgbApprox: boolean): RaySegment[] {
+export function buildOverlayRays(
+  parts: OpticalPart[],
+  rayDensity: number,
+  maxDepth: number,
+  rgbApprox: boolean,
+): RaySegment[] {
   const all: RaySegment[] = [];
   const spectralWaves = rgbApprox ? RGB_APPROX_WAVELENGTHS : [410, 450, 486.1, 532, 587.6, 625, 665];
   const count = Math.max(1, Math.min(7, rayDensity));
@@ -417,7 +415,7 @@ export function createCpuPhotonBuffers(
   specH = 32,
   specBins = 64,
   benchW = 256,
-  benchH = 160
+  benchH = 160,
 ): CpuPhotonBuffers {
   return {
     screenW,
@@ -463,7 +461,7 @@ export function tracePhotonsCpu(
   batchIndex: number,
   maxDepth: number,
   rgbApprox = false,
-  specOnly = false
+  specOnly = false,
 ): void {
   const sources = parts.filter((p) => p.enabled && isSourcePart(p));
   if (sources.length === 0) return;
@@ -505,8 +503,8 @@ export function tracePhotonsCpu(
     let dir: Vec3;
 
     if (src.kind === 'collimated-source') {
-      let ly = 0;
-      let lz = 0;
+      let ly: number;
+      let lz: number;
       if (src.beamShape === 'rect') {
         lz = (rng.next() - 0.5) * src.beamWidth;
         ly = (rng.next() - 0.5) * src.beamHeight;
@@ -537,7 +535,7 @@ export function tracePhotonsCpu(
         if (dot3(dir, b.bx) < cosSrc) continue; // outside physical source cone
         const inTgt = dot3(dir, tgt.dir) >= tgt.cosMax ? 1 : 0;
         const pdf = 0.8 * (inTgt / omegaTgt) + 0.2 * (1 / omegaSrc);
-        flux *= (1 / omegaSrc) / pdf;
+        flux *= 1 / omegaSrc / pdf;
       } else {
         dir = sampleUniformCone(b.bx, cosSrc, rng.next(), rng.next());
       }
@@ -695,7 +693,11 @@ export function tracePhotonsCpu(
  * undergoes multiple Fresnel/Airy reflections, refractions, and TIR before depositing on the cavity wall.
  * Returns { emitted, deposited, lostToDepth, ratio }.
  */
-export function runClosedCavityEnergyTest(numPhotons = 15000, seed = 42, maxDepth = 48): {
+export function runClosedCavityEnergyTest(
+  numPhotons = 15000,
+  seed = 42,
+  maxDepth = 48,
+): {
   emitted: number;
   deposited: number;
   lostToDepth: number;
@@ -711,7 +713,7 @@ export function runClosedCavityEnergyTest(numPhotons = 15000, seed = 42, maxDept
   let lostToDepth = 0;
 
   for (let i = 0; i < numPhotons; i++) {
-    const wl = LAMBDA_MIN + ((i % 64) + rng.next()) / 64 * LAMBDA_SPAN;
+    const wl = LAMBDA_MIN + (((i % 64) + rng.next()) / 64) * LAMBDA_SPAN;
     const z = 1 - 2 * rng.next();
     const r = Math.sqrt(Math.max(0, 1 - z * z));
     const phi = 2 * Math.PI * rng.next();

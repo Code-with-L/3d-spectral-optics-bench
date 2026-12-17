@@ -8,22 +8,9 @@ import { GLASS_CATALOG } from '../physics/materials';
 import { computeCameraFrame } from '../physics/math3d';
 import type { EngineStats, OpticalPart, SceneState, ScreenBufferData } from '../physics/types';
 import type { GpuParityResult } from '../physics/validation';
-import {
-  SCREEN_H,
-  SCREEN_W,
-  SPEC_BINS,
-  SPEC_H,
-  SPEC_W,
-  type RenderEngine,
-} from './engineInterface';
+import { SCREEN_H, SCREEN_W, SPEC_BINS, SPEC_H, SPEC_W, type RenderEngine } from './engineInterface';
 import { packGlasses, packParts, packTables, type PackedPartsResult } from './scenePack';
-import {
-  GLSL_CAMERA_FS,
-  GLSL_DISPLAY_FS,
-  GLSL_PHOTON_FS,
-  GLSL_PHOTON_VS,
-  GLSL_QUAD_VS,
-} from './webgl2Shaders';
+import { GLSL_CAMERA_FS, GLSL_DISPLAY_FS, GLSL_PHOTON_FS, GLSL_PHOTON_VS, GLSL_QUAD_VS } from './webgl2Shaders';
 
 function compileProgram(gl: WebGL2RenderingContext, vsSrc: string, fsSrc: string, label: string): WebGLProgram {
   const vs = gl.createShader(gl.VERTEX_SHADER)!;
@@ -153,7 +140,12 @@ export class WebGl2Engine implements RenderEngine {
   }
 
   static create(canvas: HTMLCanvasElement, fallbackReason: string): WebGl2Engine {
-    const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, preserveDrawingBuffer: false });
+    const gl = canvas.getContext('webgl2', {
+      antialias: false,
+      alpha: false,
+      depth: false,
+      preserveDrawingBuffer: false,
+    });
     if (!gl) throw new Error('WebGL2 context unavailable');
     const cbf = gl.getExtension('EXT_color_buffer_float');
     const cbhf = gl.getExtension('EXT_color_buffer_half_float');
@@ -319,7 +311,16 @@ export class WebGl2Engine implements RenderEngine {
 
       // Lightweight CPU spectral-histogram tap (512 photons/frame)
       if (this.cpuSpecTap.totalPhotons < 250000) {
-        tracePhotonsCpu(scene.parts, this.cpuSpecTap, 512, scene.settings.seed ^ 0x1234, this.photonBatch, scene.settings.maxDepth, false, true);
+        tracePhotonsCpu(
+          scene.parts,
+          this.cpuSpecTap,
+          512,
+          scene.settings.seed ^ 0x1234,
+          this.photonBatch,
+          scene.settings.maxDepth,
+          false,
+          true,
+        );
       }
     }
 
@@ -349,12 +350,28 @@ export class WebGl2Engine implements RenderEngine {
       gl.uniform1ui(gl.getUniformLocation(this.cameraProg, 'uSeed'), scene.settings.seed >>> 0);
       gl.uniform1ui(gl.getUniformLocation(this.cameraProg, 'uBatch'), this.photonBatch >>> 0);
       gl.uniform4fv(gl.getUniformLocation(this.cameraProg, 'uScreenSizes'), packed.screenSizes);
-      gl.uniform4f(gl.getUniformLocation(this.cameraProg, 'uCamEye'), cam.eye[0], cam.eye[1], cam.eye[2], cam.tanHalfFov);
-      gl.uniform4f(gl.getUniformLocation(this.cameraProg, 'uCamRight'), cam.right[0], cam.right[1], cam.right[2], cam.aspect);
+      gl.uniform4f(
+        gl.getUniformLocation(this.cameraProg, 'uCamEye'),
+        cam.eye[0],
+        cam.eye[1],
+        cam.eye[2],
+        cam.tanHalfFov,
+      );
+      gl.uniform4f(
+        gl.getUniformLocation(this.cameraProg, 'uCamRight'),
+        cam.right[0],
+        cam.right[1],
+        cam.right[2],
+        cam.aspect,
+      );
       gl.uniform3f(gl.getUniformLocation(this.cameraProg, 'uCamUp'), cam.up[0], cam.up[1], cam.up[2]);
       gl.uniform3f(gl.getUniformLocation(this.cameraProg, 'uCamFwd'), cam.forward[0], cam.forward[1], cam.forward[2]);
       gl.uniform2f(gl.getUniformLocation(this.cameraProg, 'uCanvasSize'), this.canvasW, this.canvasH);
-      gl.uniform2f(gl.getUniformLocation(this.cameraProg, 'uTotals'), Math.max(1, this.totalPhotonsSpec), Math.max(1, this.totalPhotonsRgb));
+      gl.uniform2f(
+        gl.getUniformLocation(this.cameraProg, 'uTotals'),
+        Math.max(1, this.totalPhotonsSpec),
+        Math.max(1, this.totalPhotonsRgb),
+      );
       gl.uniform1f(gl.getUniformLocation(this.cameraProg, 'uAmbient'), scene.settings.ambientLevel);
       gl.uniform1f(gl.getUniformLocation(this.cameraProg, 'uSplitPos'), scene.settings.splitPos);
       gl.uniform1ui(gl.getUniformLocation(this.cameraProg, 'uCamFrame'), this.cameraFrame >>> 0);
@@ -381,7 +398,8 @@ export class WebGl2Engine implements RenderEngine {
     if (now - this.lastRateTime >= 250) {
       const dt = (now - this.lastRateTime) / 1000;
       this.photonsPerSec = Math.max(0, this.totalPhotonsSpec - this.lastRatePhotons) / dt;
-      const evPerPhot = this.cpuSpecTap.totalPhotons > 0 ? this.cpuSpecTap.totalEvents / this.cpuSpecTap.totalPhotons : 2.5;
+      const evPerPhot =
+        this.cpuSpecTap.totalPhotons > 0 ? this.cpuSpecTap.totalEvents / this.cpuSpecTap.totalPhotons : 2.5;
       this.eventsPerSec = this.photonsPerSec * evPerPhot;
       this.lastRatePhotons = this.totalPhotonsSpec;
       this.lastRateTime = now;
@@ -389,7 +407,8 @@ export class WebGl2Engine implements RenderEngine {
   }
 
   getStats(): EngineStats {
-    const depRatio = this.cpuSpecTap.totalPhotons > 0 ? this.cpuSpecTap.totalDeposited / this.cpuSpecTap.totalPhotons : 0;
+    const depRatio =
+      this.cpuSpecTap.totalPhotons > 0 ? this.cpuSpecTap.totalDeposited / this.cpuSpecTap.totalPhotons : 0;
     const estDep = this.totalPhotonsSpec * depRatio;
     return {
       backend: 'webgl2',
@@ -400,7 +419,8 @@ export class WebGl2Engine implements RenderEngine {
       depositedPhotons: estDep,
       frameTimeMs: this.smoothedFrameMs,
       cameraSamples: this.cameraFrame,
-      lostEnergyFraction: this.cpuSpecTap.totalEmittedFlux > 0 ? this.cpuSpecTap.lostDepthFlux / this.cpuSpecTap.totalEmittedFlux : 0,
+      lostEnergyFraction:
+        this.cpuSpecTap.totalEmittedFlux > 0 ? this.cpuSpecTap.lostDepthFlux / this.cpuSpecTap.totalEmittedFlux : 0,
       overflowCount: 0,
       noiseEstimate: estDep > 16 ? Math.min(1, 25 / Math.sqrt(estDep)) : 1,
       deviceLost: this.contextLost,
@@ -421,7 +441,9 @@ export class WebGl2Engine implements RenderEngine {
     }
     const invN = 1.0 / Math.max(1, this.totalPhotonsSpec);
     for (let i = 0; i < xyz.length; i += 4) {
-      xyz[i] *= invN; xyz[i + 1] *= invN; xyz[i + 2] *= invN;
+      xyz[i] *= invN;
+      xyz[i + 1] *= invN;
+      xyz[i + 2] *= invN;
     }
     const spectrum = new Float32Array(this.cpuSpecTap.screensSpec[slot]);
     const invTap = 1.0 / Math.max(1, this.cpuSpecTap.totalPhotons);
@@ -443,11 +465,22 @@ export class WebGl2Engine implements RenderEngine {
 
   async runParityCheck(parts: OpticalPart[], expectedCpuU: number): Promise<GpuParityResult> {
     if (this.contextLost || !this.scene) {
-      return { tested: false, backend: 'WebGL2', cpuUvU: expectedCpuU, gpuUvU: 0, errorMm: 0, note: 'Context unavailable.' };
+      return {
+        tested: false,
+        backend: 'WebGL2',
+        cpuUvU: expectedCpuU,
+        gpuUvU: 0,
+        errorMm: 0,
+        note: 'Context unavailable.',
+      };
     }
     const savedScene = this.scene;
     const savedSel = this.selectedId;
-    const testScene: SceneState = { ...savedScene, parts, settings: { ...savedScene.settings, paused: false, splitRgb: false, photonsPerFrame: 32768 } };
+    const testScene: SceneState = {
+      ...savedScene,
+      parts,
+      settings: { ...savedScene.settings, paused: false, splitRgb: false, photonsPerFrame: 32768 },
+    };
     this.updateScene(testScene, null, true, true);
     this.stepFrame(16);
     this.stepFrame(16);
@@ -455,17 +488,35 @@ export class WebGl2Engine implements RenderEngine {
     const data = await this.readScreenData(0, scr);
     this.updateScene(savedScene, savedSel, true, true);
     if (!data) {
-      return { tested: false, backend: 'WebGL2', cpuUvU: expectedCpuU, gpuUvU: 0, errorMm: 0, note: 'Readback failed.' };
+      return {
+        tested: false,
+        backend: 'WebGL2',
+        cpuUvU: expectedCpuU,
+        gpuUvU: 0,
+        errorMm: 0,
+        note: 'Readback failed.',
+      };
     }
-    let sumY = 0, sumUY = 0;
+    let sumY = 0,
+      sumUY = 0;
     for (let y = 0; y < data.height; y++) {
       for (let x = 0; x < data.width; x++) {
         const lum = data.xyz[(y * data.width + x) * 4 + 1];
-        if (lum > 0) { sumY += lum; sumUY += ((x + 0.5) / data.width) * lum; }
+        if (lum > 0) {
+          sumY += lum;
+          sumUY += ((x + 0.5) / data.width) * lum;
+        }
       }
     }
     if (sumY <= 1e-12) {
-      return { tested: true, backend: 'WebGL2', cpuUvU: expectedCpuU, gpuUvU: 0, errorMm: 999, note: 'No photons reached screen.' };
+      return {
+        tested: true,
+        backend: 'WebGL2',
+        cpuUvU: expectedCpuU,
+        gpuUvU: 0,
+        errorMm: 999,
+        note: 'No photons reached screen.',
+      };
     }
     const gpuU = sumUY / sumY;
     return {

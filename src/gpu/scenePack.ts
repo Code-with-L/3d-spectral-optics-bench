@@ -1,27 +1,49 @@
 import { BB3200_PDF_81, D65_PDF_81, spectrumToIndex } from '../physics/color';
 import { findImportanceTarget } from '../physics/cpuTracer';
 import { isGlassPart, isSourcePart, partBoundingRadius } from '../physics/intersect';
-import { ALUMINUM_K_20NM, ALUMINUM_N_20NM, GLASS_CATALOG, GLASS_BY_ID, SILVER_K_20NM, SILVER_N_20NM, metalToIndex } from '../physics/materials';
+import {
+  ALUMINUM_K_20NM,
+  ALUMINUM_N_20NM,
+  GLASS_CATALOG,
+  GLASS_BY_ID,
+  SILVER_K_20NM,
+  SILVER_N_20NM,
+  metalToIndex,
+} from '../physics/materials';
 import { DEG2RAD, computeCameraFrame, partBasis } from '../physics/math3d';
 import type { OpticalPart, PartKind, SceneState } from '../physics/types';
 import { MAX_GLASSES, MAX_PARTS } from './engineInterface';
 
 export function partKindToCode(kind: PartKind): number {
   switch (kind) {
-    case 'collimated-source': return 0;
-    case 'point-source': return 1;
-    case 'slit': return 2;
-    case 'aperture-stop': return 3;
-    case 'equilateral-prism': return 4;
-    case 'right-angle-prism': return 5;
-    case 'biconvex-lens': return 6;
-    case 'plano-convex-lens': return 7;
-    case 'concave-lens': return 8;
-    case 'ball-lens': return 9;
-    case 'flat-mirror': return 10;
-    case 'concave-mirror': return 11;
-    case 'soap-film': return 12;
-    case 'screen': return 13;
+    case 'collimated-source':
+      return 0;
+    case 'point-source':
+      return 1;
+    case 'slit':
+      return 2;
+    case 'aperture-stop':
+      return 3;
+    case 'equilateral-prism':
+      return 4;
+    case 'right-angle-prism':
+      return 5;
+    case 'biconvex-lens':
+      return 6;
+    case 'plano-convex-lens':
+      return 7;
+    case 'concave-lens':
+      return 8;
+    case 'ball-lens':
+      return 9;
+    case 'flat-mirror':
+      return 10;
+    case 'concave-mirror':
+      return 11;
+    case 'soap-film':
+      return 12;
+    case 'screen':
+      return 13;
   }
 }
 
@@ -35,8 +57,14 @@ export function packGlasses(): Float32Array {
   for (let i = 0; i < Math.min(GLASS_CATALOG.length, MAX_GLASSES); i++) {
     const g = GLASS_CATALOG[i];
     const o = i * 20;
-    data[o + 0] = g.B[0]; data[o + 1] = g.B[1]; data[o + 2] = g.B[2]; data[o + 3] = 0;
-    data[o + 4] = g.C[0]; data[o + 5] = g.C[1]; data[o + 6] = g.C[2]; data[o + 7] = 0;
+    data[o + 0] = g.B[0];
+    data[o + 1] = g.B[1];
+    data[o + 2] = g.B[2];
+    data[o + 3] = 0;
+    data[o + 4] = g.C[0];
+    data[o + 5] = g.C[1];
+    data[o + 6] = g.C[2];
+    data[o + 7] = 0;
     for (let k = 0; k < 9; k++) data[o + 8 + k] = g.alpha50nm[k];
   }
   return data;
@@ -82,10 +110,7 @@ export function packParts(parts: OpticalPart[], selectedPartId: string | null): 
     const o = i * 32;
     const isSel = p.id === selectedPartId;
     const flags =
-      (p.enabled ? 1 : 0) |
-      (isSel ? 2 : 0) |
-      (p.beamShape === 'rect' ? 4 : 0) |
-      (p.importanceSample ? 8 : 0);
+      (p.enabled ? 1 : 0) | (isSel ? 2 : 0) | (p.beamShape === 'rect' ? 4 : 0) | (p.importanceSample ? 8 : 0);
 
     let screenSlot = -1;
     if (p.enabled && p.kind === 'screen') {
@@ -236,17 +261,29 @@ export function writeUniformsBuffer(
   photonsThisDispatch: number,
   totalPhotonsSpec: number,
   totalPhotonsRgb: number,
-  dispatchIsRgb: boolean
+  dispatchIsRgb: boolean,
 ): void {
   const cam = computeCameraFrame(scene.camera, canvasW, canvasH);
   // 0..3: camEye + tanHalfFov
-  f32[0] = cam.eye[0]; f32[1] = cam.eye[1]; f32[2] = cam.eye[2]; f32[3] = cam.tanHalfFov;
+  f32[0] = cam.eye[0];
+  f32[1] = cam.eye[1];
+  f32[2] = cam.eye[2];
+  f32[3] = cam.tanHalfFov;
   // 4..7: camRight + aspect
-  f32[4] = cam.right[0]; f32[5] = cam.right[1]; f32[6] = cam.right[2]; f32[7] = cam.aspect;
+  f32[4] = cam.right[0];
+  f32[5] = cam.right[1];
+  f32[6] = cam.right[2];
+  f32[7] = cam.aspect;
   // 8..11: camUp
-  f32[8] = cam.up[0]; f32[9] = cam.up[1]; f32[10] = cam.up[2]; f32[11] = 0;
+  f32[8] = cam.up[0];
+  f32[9] = cam.up[1];
+  f32[10] = cam.up[2];
+  f32[11] = 0;
   // 12..15: camFwd
-  f32[12] = cam.forward[0]; f32[13] = cam.forward[1]; f32[14] = cam.forward[2]; f32[15] = 0;
+  f32[12] = cam.forward[0];
+  f32[13] = cam.forward[1];
+  f32[14] = cam.forward[2];
+  f32[15] = 0;
   // 16..19: render0 (u32)
   u32[16] = canvasW >>> 0;
   u32[17] = canvasH >>> 0;

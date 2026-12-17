@@ -117,7 +117,9 @@ describe('Spectral Bench — Physics Verification (Milestone 1)', () => {
     expect(CIE_Y_INTEGRAL).toBeGreaterThan(105);
     expect(CIE_Y_INTEGRAL).toBeLessThan(108.5);
     // D65 maps close to neutral white (R ≈ G ≈ B) in linear sRGB
-    let X = 0, Y = 0, Z = 0;
+    let X = 0,
+      Y = 0,
+      Z = 0;
     const n = 4000;
     const dl = LAMBDA_SPAN / n;
     for (let i = 0; i < n; i++) {
@@ -169,14 +171,19 @@ describe('Spectral Bench — Physics Verification (Milestone 1)', () => {
     const prism = PRESETS.find((p) => p.id === 'prism-rainbow')!;
     for (const nm of [486.13, 587.56, 656.27]) {
       const res = traceDeterministicRay({ origin: [52.2, 65, 0], dir: [1, 0, 0] }, prism.parts, nm);
-      expect(res.hitScreen, `prism-rainbow @ ${nm} nm missed screen (exitDir=${res.exitDir.map((v) => v.toFixed(3))})`).toBe(true);
+      expect(
+        res.hitScreen,
+        `prism-rainbow @ ${nm} nm missed screen (exitDir=${res.exitDir.map((v) => v.toFixed(3))})`,
+      ).toBe(true);
       expect(res.screenUv[0]).toBeGreaterThan(0.1);
       expect(res.screenUv[0]).toBeLessThan(0.9);
     }
 
     // Check all other presets land rays cleanly on their measurement screen
     const soap = PRESETS.find((p) => p.id === 'soap-film')!;
-    const soapRes = traceDeterministicRay({ origin: [55.2, 65, 0], dir: [1, 0, 0] }, soap.parts, 550, { branchReflections: true });
+    const soapRes = traceDeterministicRay({ origin: [55.2, 65, 0], dir: [1, 0, 0] }, soap.parts, 550, {
+      branchReflections: true,
+    });
     expect(soapRes.hitScreen).toBe(true);
     // Reflected branch hits screen 0 around (155, 65, -130)
     const reflHit = soapRes.segments.some((s) => s.isReflected && s.to[2] < -110);

@@ -16,7 +16,7 @@ export interface EngineCreationResult {
  */
 export async function createRenderEngine(
   makeCanvas: () => HTMLCanvasElement,
-  pref: BackendPreference
+  pref: BackendPreference,
 ): Promise<EngineCreationResult> {
   let webgpuError: string | undefined;
 

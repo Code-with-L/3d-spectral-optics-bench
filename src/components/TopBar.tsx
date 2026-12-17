@@ -84,7 +84,13 @@ export const TopBar: React.FC<TopBarProps> = ({
             <line x1="12.8" y1="9.6" x2="19" y2="7.2" stroke="#ef4444" strokeWidth="1.15" strokeLinecap="round" />
             <line x1="12.8" y1="9.9" x2="19" y2="10.2" stroke="#22c55e" strokeWidth="1.15" strokeLinecap="round" />
             <line x1="12.8" y1="10.2" x2="19" y2="13.4" stroke="#60a5fa" strokeWidth="1.15" strokeLinecap="round" />
-            <polygon points="10,3.2 4.4,15.4 15.6,15.4" fill="rgba(56,189,248,0.14)" stroke="#bae6fd" strokeWidth="1.25" strokeLinejoin="round" />
+            <polygon
+              points="10,3.2 4.4,15.4 15.6,15.4"
+              fill="rgba(56,189,248,0.14)"
+              stroke="#bae6fd"
+              strokeWidth="1.25"
+              strokeLinejoin="round"
+            />
           </svg>
           <span className="text-[12px] font-semibold tracking-[0.08em] text-slate-100 hidden sm:inline">
             SPECTRAL BENCH
@@ -198,7 +204,8 @@ export const TopBar: React.FC<TopBarProps> = ({
             {fmtCount(stats.eventsPerSec)}
           </span>
           <span title="Frame time (ms)">
-            {stats.frameTimeMs.toFixed(1)}<span className="text-slate-500 ml-0.5">ms</span>
+            {stats.frameTimeMs.toFixed(1)}
+            <span className="text-slate-500 ml-0.5">ms</span>
           </span>
           <span title="Estimated relative Poisson noise on illuminated detector pixels">
             <span className="text-slate-500 mr-1">σ</span>

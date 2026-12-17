@@ -22,16 +22,7 @@ import {
   glassIndexOfRefraction,
   metalComplexIndex,
 } from '../physics/materials';
-import {
-  add3,
-  cameraRayFromNdc,
-  clamp,
-  computeCameraFrame,
-  dot3,
-  norm3,
-  reflect3,
-  scale3,
-} from '../physics/math3d';
+import { add3, cameraRayFromNdc, clamp, computeCameraFrame, dot3, norm3, reflect3, scale3 } from '../physics/math3d';
 import { PcgRng, hashSeed3 } from '../physics/rng';
 import type { EngineStats, OpticalPart, Ray, SceneState, ScreenBufferData, Vec3 } from '../physics/types';
 import type { GpuParityResult } from '../physics/validation';
@@ -186,7 +177,9 @@ export class CpuEngine implements RenderEngine {
         const p = parts[hit.partIndex];
         const sw = evaluateSpectrumPdf(p.spectrum, lambdaNm) * LAMBDA_SPAN;
         const g = 0.85 * clamp(p.power * 0.12, 0.4, 3.0) * sw * throughput;
-        rad[0] += camXYZ[0] * g; rad[1] += camXYZ[1] * g; rad[2] += camXYZ[2] * g;
+        rad[0] += camXYZ[0] * g;
+        rad[1] += camXYZ[1] * g;
+        rad[2] += camXYZ[2] * g;
         break;
       }
       if (hit.surface === 'screen' && hit.screenSlot >= 0 && hit.screenSlot < 2) {
@@ -254,9 +247,10 @@ export class CpuEngine implements RenderEngine {
         const nG = glassIndexOfRefraction(part.glass, lambdaNm);
         const nI = hit.frontFace ? 1 : nG;
         const nT = hit.frontFace ? nG : 1;
-        const R = part.coating.type === 'mgf2-550'
-          ? fresnelThinFilm(cosI, nI, MGF2_INDEX, MGF2_QW_550_NM, nT, 0, lambdaNm)
-          : fresnelDielectric(cosI, nI, nT);
+        const R =
+          part.coating.type === 'mgf2-550'
+            ? fresnelThinFilm(cosI, nI, MGF2_INDEX, MGF2_QW_550_NM, nT, 0, lambdaNm)
+            : fresnelDielectric(cosI, nI, nT);
         const eta = nI / nT;
         const sin2T = eta * eta * Math.max(0, 1 - cosI * cosI);
         if (sin2T >= 1 || rng.next() < R) {
@@ -283,9 +277,27 @@ export class CpuEngine implements RenderEngine {
     const scene = this.scene;
 
     if (!scene.settings.paused) {
-      tracePhotonsCpu(scene.parts, this.specBuf, 2048, scene.settings.seed, this.photonBatch, scene.settings.maxDepth, false, false);
+      tracePhotonsCpu(
+        scene.parts,
+        this.specBuf,
+        2048,
+        scene.settings.seed,
+        this.photonBatch,
+        scene.settings.maxDepth,
+        false,
+        false,
+      );
       if (scene.settings.splitRgb) {
-        tracePhotonsCpu(scene.parts, this.rgbBuf, 1024, scene.settings.seed ^ 0x40000000, this.photonBatch, scene.settings.maxDepth, true, false);
+        tracePhotonsCpu(
+          scene.parts,
+          this.rgbBuf,
+          1024,
+          scene.settings.seed ^ 0x40000000,
+          this.photonBatch,
+          scene.settings.maxDepth,
+          true,
+          false,
+        );
       }
       this.photonBatch++;
     }
@@ -306,7 +318,7 @@ export class CpuEngine implements RenderEngine {
           const ndcX = ((x + rng.next()) / this.rw) * 2 - 1;
           const ndcY = 1 - ((y + rng.next()) / this.rh) * 2;
           const ray = cameraRayFromNdc(cam, ndcX, ndcY);
-          const uWl = ((this.camFrame + x * 5 + y * 11) % 32 + rng.next()) / 32;
+          const uWl = (((this.camFrame + x * 5 + y * 11) % 32) + rng.next()) / 32;
           const wl = useRgb ? RGB_APPROX_WAVELENGTHS[Math.min(2, Math.floor(uWl * 3))] : LAMBDA_MIN + uWl * LAMBDA_SPAN;
           const rad = this.traceCameraRay(ray, scene, wl, useRgb, rng);
           const o = idx * 3;
@@ -333,7 +345,7 @@ export class CpuEngine implements RenderEngine {
         this.camAccum[o + 2] / n,
         scene.settings.exposureEV,
         scene.settings.gamutMap,
-        scene.settings.toneMap
+        scene.settings.toneMap,
       );
       const p = i * 4;
       const isLine = splitOn && Math.abs((i % this.rw) - splitX) < 1;
@@ -369,7 +381,8 @@ export class CpuEngine implements RenderEngine {
       depositedPhotons: dep,
       frameTimeMs: this.smoothedFrameMs,
       cameraSamples: this.camFrame,
-      lostEnergyFraction: this.specBuf.totalEmittedFlux > 0 ? this.specBuf.lostDepthFlux / this.specBuf.totalEmittedFlux : 0,
+      lostEnergyFraction:
+        this.specBuf.totalEmittedFlux > 0 ? this.specBuf.lostDepthFlux / this.specBuf.totalEmittedFlux : 0,
       overflowCount: 0,
       noiseEstimate: dep > 16 ? Math.min(1, 25 / Math.sqrt(dep)) : 1,
       deviceLost: false,
@@ -382,7 +395,9 @@ export class CpuEngine implements RenderEngine {
     const spectrum = new Float32Array(this.specBuf.screensSpec[slot]);
     const inv = 1 / Math.max(1, this.specBuf.totalPhotons);
     for (let i = 0; i < xyz.length; i += 4) {
-      xyz[i] *= inv; xyz[i + 1] *= inv; xyz[i + 2] *= inv;
+      xyz[i] *= inv;
+      xyz[i + 1] *= inv;
+      xyz[i + 2] *= inv;
     }
     for (let i = 0; i < spectrum.length; i++) spectrum[i] *= inv;
     return {
@@ -404,11 +419,15 @@ export class CpuEngine implements RenderEngine {
     const tmp = createCpuPhotonBuffers(256, 64, 16, 8, 8, 32, 32);
     tracePhotonsCpu(parts, tmp, 8192, 777, 0, 16, false, false);
     const scr = parts.find((p) => p.kind === 'screen')!;
-    let sumY = 0, sumUY = 0;
+    let sumY = 0,
+      sumUY = 0;
     for (let y = 0; y < tmp.screenH; y++) {
       for (let x = 0; x < tmp.screenW; x++) {
         const lum = tmp.screensXyz[0][(y * tmp.screenW + x) * 4 + 1];
-        if (lum > 0) { sumY += lum; sumUY += ((x + 0.5) / tmp.screenW) * lum; }
+        if (lum > 0) {
+          sumY += lum;
+          sumUY += ((x + 0.5) / tmp.screenW) * lum;
+        }
       }
     }
     const u = sumY > 0 ? sumUY / sumY : 0;

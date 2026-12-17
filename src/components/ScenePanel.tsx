@@ -81,14 +81,20 @@ export const ScenePanel: React.FC<ScenePanelProps> = ({
                   </div>
                 </div>
                 <button
-                  onClick={(e) => { e.stopPropagation(); onTogglePart(p.id); }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onTogglePart(p.id);
+                  }}
                   className="p-1 text-slate-400 hover:text-white cursor-pointer"
                   title={p.enabled ? 'Hide' : 'Show'}
                 >
                   {p.enabled ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
                 </button>
                 <button
-                  onClick={(e) => { e.stopPropagation(); onDeletePart(p.id); }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onDeletePart(p.id);
+                  }}
                   className="p-1 text-slate-500 hover:text-rose-400 cursor-pointer"
                   title="Delete"
                 >
@@ -112,7 +118,9 @@ export const ScenePanel: React.FC<ScenePanelProps> = ({
         <div className="space-y-1">
           <div className="flex justify-between text-[11px]">
             <span className="text-slate-400">Exposure</span>
-            <span className="font-mono-num text-slate-200">{settings.exposureEV >= 0 ? `+${settings.exposureEV.toFixed(2)}` : settings.exposureEV.toFixed(2)} EV</span>
+            <span className="font-mono-num text-slate-200">
+              {settings.exposureEV >= 0 ? `+${settings.exposureEV.toFixed(2)}` : settings.exposureEV.toFixed(2)} EV
+            </span>
           </div>
           <input
             type="range"
@@ -205,7 +213,9 @@ export const ScenePanel: React.FC<ScenePanelProps> = ({
             className="h-6 px-1.5 rounded bg-slate-950 border border-slate-700/60 text-[10.5px] font-mono-num text-slate-200"
           >
             {[16384, 32768, 65536, 131072, 262144].map((n) => (
-              <option key={n} value={n}>{n.toLocaleString()}</option>
+              <option key={n} value={n}>
+                {n.toLocaleString()}
+              </option>
             ))}
           </select>
         </div>
@@ -254,11 +264,24 @@ export const ScenePanel: React.FC<ScenePanelProps> = ({
         </div>
 
         <div className="rounded-md bg-slate-950/60 border border-slate-800/80 p-2 text-[9.5px] font-mono-num text-slate-400 space-y-0.5">
-          <div>Active: <span className="text-slate-200">{stats.backend.toUpperCase()}</span></div>
-          <div>Samples/px: <span className="text-slate-200">{stats.cameraSamples}</span></div>
-          <div>Deposited: <span className="text-slate-200">{Math.round(stats.depositedPhotons).toLocaleString()}</span></div>
-          <div>Overflows: <span className={stats.overflowCount > 0 ? 'text-amber-300' : 'text-emerald-300'}>{stats.overflowCount}</span></div>
-          <div>Depth-cap loss: <span className="text-slate-200">{(stats.lostEnergyFraction * 100).toFixed(3)}%</span></div>
+          <div>
+            Active: <span className="text-slate-200">{stats.backend.toUpperCase()}</span>
+          </div>
+          <div>
+            Samples/px: <span className="text-slate-200">{stats.cameraSamples}</span>
+          </div>
+          <div>
+            Deposited: <span className="text-slate-200">{Math.round(stats.depositedPhotons).toLocaleString()}</span>
+          </div>
+          <div>
+            Overflows:{' '}
+            <span className={stats.overflowCount > 0 ? 'text-amber-300' : 'text-emerald-300'}>
+              {stats.overflowCount}
+            </span>
+          </div>
+          <div>
+            Depth-cap loss: <span className="text-slate-200">{(stats.lostEnergyFraction * 100).toFixed(3)}%</span>
+          </div>
         </div>
       </section>
     </div>
