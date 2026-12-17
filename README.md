@@ -2,6 +2,8 @@
 
 A browser-based 3D optical rail and physically computed spectral photon tracer built with strict TypeScript, Vite, and raw WebGPU / WGSL (plus a Milestone 7 WebGL2 GLSL ES 3.00 fallback and a CPU reference tracer). Every displayed optical colour comes from continuous per-wavelength transport across `380–780 nm`—no RGB-channel dispersion hacks, no caustic textures, and no bloom inventing light.
 
+**Live demo:** https://code-with-l.github.io/3d-spectral-optics-bench/
+
 ---
 
 ## Design Note
