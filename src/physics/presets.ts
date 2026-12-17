@@ -1,9 +1,20 @@
 import type { CameraState, OpticalPart, PartKind, PresetDefinition, RenderSettings, SceneState } from './types';
 
 let idCounter = 100;
+const issuedIds = new Set<string>();
 export function nextPartId(prefix = 'p'): string {
-  idCounter += 1;
-  return `${prefix}-${idCounter.toString(36)}`;
+  let id: string;
+  do {
+    idCounter += 1;
+    id = `${prefix}-${idCounter.toString(36)}`;
+  } while (issuedIds.has(id));
+  issuedIds.add(id);
+  return id;
+}
+
+/** Register ids from decoded/imported scenes so future ids can never collide with them. */
+export function reservePartIds(ids: Iterable<string>): void {
+  for (const id of ids) issuedIds.add(id);
 }
 
 export function createDefaultSettings(): RenderSettings {
@@ -165,6 +176,9 @@ export const PART_CATEGORIES: { label: string; items: PartKind[] }[] = [
   { label: 'Mirrors & Films', items: ['flat-mirror', 'concave-mirror', 'soap-film'] },
   { label: 'Stops & Detectors', items: ['slit', 'aperture-stop', 'screen'] },
 ];
+
+/** Every part kind, derived from the UI categories (single source of truth). */
+export const PART_KINDS: PartKind[] = PART_CATEGORIES.flatMap((c) => c.items);
 
 export const PRESETS: PresetDefinition[] = [
   {
