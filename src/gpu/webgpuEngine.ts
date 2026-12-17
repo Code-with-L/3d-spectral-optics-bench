@@ -625,6 +625,11 @@ export class WebGpuEngine implements RenderEngine {
     return { ...this.cachedStats };
   }
 
+  async captureFrame(): Promise<Blob | null> {
+    // WebGPU canvas readback lands in the dedicated screenshot step (needs an offscreen COPY_SRC target).
+    return null;
+  }
+
   async readScreenData(slot: number, part: OpticalPart): Promise<ScreenBufferData | null> {
     if (this.disposed || this.deviceLost || this.screenMapping || slot < 0 || slot > 1) return null;
     this.screenMapping = true;

@@ -89,6 +89,8 @@ export class WebGl2Engine implements RenderEngine {
 
   private canvasW = 640;
   private canvasH = 360;
+  private lastScene: SceneState | null = null;
+  private lastFlags = 0;
   private scene: SceneState | null = null;
   private packed: PackedPartsResult | null = null;
   private selectedId: string | null = null;
@@ -381,6 +383,24 @@ export class WebGl2Engine implements RenderEngine {
     }
 
     // 3. Display pass (XYZ -> linear sRGB -> gamut -> exposure -> sRGB)
+    this.displayPass(scene, flags);
+    this.lastScene = scene;
+    this.lastFlags = flags;
+
+    const now = performance.now();
+    if (now - this.lastRateTime >= 250) {
+      const dt = (now - this.lastRateTime) / 1000;
+      this.photonsPerSec = Math.max(0, this.totalPhotonsSpec - this.lastRatePhotons) / dt;
+      const evPerPhot =
+        this.cpuSpecTap.totalPhotons > 0 ? this.cpuSpecTap.totalEvents / this.cpuSpecTap.totalPhotons : 2.5;
+      this.eventsPerSec = this.photonsPerSec * evPerPhot;
+      this.lastRatePhotons = this.totalPhotonsSpec;
+      this.lastRateTime = now;
+    }
+  }
+
+  private displayPass(scene: SceneState, flags: number): void {
+    const gl = this.gl;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, this.canvasW, this.canvasH);
     gl.disable(gl.BLEND);
@@ -393,17 +413,14 @@ export class WebGl2Engine implements RenderEngine {
     gl.uniform1f(gl.getUniformLocation(this.displayProg, 'uSplitPos'), scene.settings.splitPos);
     gl.uniform1f(gl.getUniformLocation(this.displayProg, 'uCanvasW'), this.canvasW);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
 
-    const now = performance.now();
-    if (now - this.lastRateTime >= 250) {
-      const dt = (now - this.lastRateTime) / 1000;
-      this.photonsPerSec = Math.max(0, this.totalPhotonsSpec - this.lastRatePhotons) / dt;
-      const evPerPhot =
-        this.cpuSpecTap.totalPhotons > 0 ? this.cpuSpecTap.totalEvents / this.cpuSpecTap.totalPhotons : 2.5;
-      this.eventsPerSec = this.photonsPerSec * evPerPhot;
-      this.lastRatePhotons = this.totalPhotonsSpec;
-      this.lastRateTime = now;
-    }
+  async captureFrame(): Promise<Blob | null> {
+    if (!this.lastScene || this.contextLost) return null;
+    // Without preserveDrawingBuffer the canvas is cleared after compositing, so redraw the
+    // display pass in this same task and snapshot it immediately.
+    this.displayPass(this.lastScene, this.lastFlags);
+    return new Promise((resolve) => this.canvas.toBlob((b) => resolve(b), 'image/png'));
   }
 
   getStats(): EngineStats {

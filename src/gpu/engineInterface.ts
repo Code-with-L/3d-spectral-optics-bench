@@ -24,6 +24,8 @@ export interface RenderEngine {
   getStats(): EngineStats;
   /** Request an async snapshot of the given measurement screen slot (0 or 1) for the Screen Inspector. */
   readScreenData(slot: number, part: OpticalPart): Promise<ScreenBufferData | null>;
+  /** Capture the currently rendered viewport as a PNG blob. Resolves null when the backend can't read back. */
+  captureFrame(): Promise<Blob | null>;
   /** Run an actual GPU/backend vs CPU prism centroid parity check without corrupting the user's current scene. */
   runParityCheck(parts: OpticalPart[], expectedCpuU: number): Promise<GpuParityResult>;
   dispose(): void;
