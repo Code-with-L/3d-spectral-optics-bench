@@ -154,6 +154,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
         <button
           onClick={onTogglePause}
+          aria-label={settings.paused ? 'Resume accumulation' : 'Pause accumulation'}
           title={settings.paused ? 'Resume accumulation (Space)' : 'Pause accumulation (Space)'}
           className="h-7 w-7 rounded-md bg-slate-900/60 border border-slate-700/40 text-slate-300 hover:text-white hover:border-slate-500/60 flex items-center justify-center cursor-pointer"
         >
@@ -161,6 +162,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         </button>
         <button
           onClick={onResetAccum}
+          aria-label="Reset photon accumulation"
           title="Reset photon accumulation"
           className="h-7 w-7 rounded-md bg-slate-900/60 border border-slate-700/40 text-slate-300 hover:text-white hover:border-slate-500/60 flex items-center justify-center cursor-pointer"
         >
@@ -169,6 +171,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         <button
           onClick={onUndo}
           disabled={!canUndo}
+          aria-label="Undo"
           title="Undo (Ctrl+Z)"
           className="h-7 w-7 rounded-md bg-slate-900/60 border border-slate-700/40 text-slate-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer"
         >
@@ -177,6 +180,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         <button
           onClick={onRedo}
           disabled={!canRedo}
+          aria-label="Redo"
           title="Redo (Ctrl+Shift+Z)"
           className="h-7 w-7 rounded-md bg-slate-900/60 border border-slate-700/40 text-slate-300 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer"
         >
@@ -222,6 +226,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
         <button
           onClick={onOpenMethod}
+          aria-label="Method, physics and limits"
           title="Method, equations, citations & physics limits"
           className="h-7 w-7 rounded-md bg-slate-900/60 border border-slate-700/40 text-slate-300 hover:text-white flex items-center justify-center cursor-pointer"
         >
@@ -229,6 +234,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         </button>
         <button
           onClick={onToggleDock}
+          aria-label={dockOpen ? 'Collapse inspector panel' : 'Open inspector panel'}
           title={dockOpen ? 'Collapse inspector panel' : 'Open inspector panel'}
           className="h-7 w-7 rounded-md bg-slate-900/60 border border-slate-700/40 text-slate-300 hover:text-white flex items-center justify-center cursor-pointer"
         >

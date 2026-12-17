@@ -248,6 +248,7 @@ export const ScreenInspector: React.FC<ScreenInspectorProps> = ({ engine, parts,
       {/* Screen switcher & actions */}
       <div className="flex items-center gap-1.5">
         <select
+          aria-label="Measurement screen"
           value={safeSlot}
           onChange={(e) => setSlot(Number(e.target.value))}
           className="flex-1 h-7 px-2 rounded-md bg-slate-950/80 border border-slate-700/60 text-xs text-slate-100 focus:outline-none focus:border-sky-400"
@@ -298,6 +299,7 @@ export const ScreenInspector: React.FC<ScreenInspectorProps> = ({ engine, parts,
             <span className="text-slate-500 font-mono-num">EV</span>
             <input
               type="range"
+              aria-label="Exposure offset"
               className="lab-slider"
               min={-4}
               max={6}

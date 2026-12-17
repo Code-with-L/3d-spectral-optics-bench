@@ -157,6 +157,7 @@ export const ScenePanel: React.FC<ScenePanelProps> = ({
           </div>
           <input
             type="range"
+            aria-label="Exposure (EV)"
             className="lab-slider"
             min={-5}
             max={6}
@@ -173,6 +174,7 @@ export const ScenePanel: React.FC<ScenePanelProps> = ({
           </div>
           <input
             type="range"
+            aria-label="Darkroom room light"
             className="lab-slider"
             min={0}
             max={0.65}
@@ -190,6 +192,7 @@ export const ScenePanel: React.FC<ScenePanelProps> = ({
           </div>
           <input
             type="range"
+            aria-label="Overlay rays per wavelength"
             className="lab-slider"
             min={1}
             max={7}
@@ -202,6 +205,7 @@ export const ScenePanel: React.FC<ScenePanelProps> = ({
         <div className="flex items-center justify-between text-[11px]">
           <span className="text-slate-400">Out-of-Gamut Map</span>
           <select
+            aria-label="Out-of-gamut mapping"
             value={settings.gamutMap}
             onChange={(e) => onUpdateSettings({ gamutMap: e.target.value as GamutMapMode }, false, false)}
             className="h-6 px-1.5 rounded bg-slate-950 border border-slate-700/60 text-[10.5px] text-slate-200"
@@ -214,6 +218,7 @@ export const ScenePanel: React.FC<ScenePanelProps> = ({
         <div className="flex items-center justify-between text-[11px]">
           <span className="text-slate-400">Tone Mapping</span>
           <select
+            aria-label="Tone mapping"
             value={settings.toneMap}
             onChange={(e) => onUpdateSettings({ toneMap: e.target.value as ToneMapMode }, false, false)}
             className="h-6 px-1.5 rounded bg-slate-950 border border-slate-700/60 text-[10.5px] text-slate-200"
@@ -241,6 +246,7 @@ export const ScenePanel: React.FC<ScenePanelProps> = ({
         <div className="flex items-center justify-between text-[11px]">
           <span className="text-slate-400">Photons / frame</span>
           <select
+            aria-label="Photons per frame"
             value={settings.photonsPerFrame}
             onChange={(e) => onUpdateSettings({ photonsPerFrame: parseInt(e.target.value, 10) }, false, false)}
             className="h-6 px-1.5 rounded bg-slate-950 border border-slate-700/60 text-[10.5px] font-mono-num text-slate-200"
@@ -260,6 +266,7 @@ export const ScenePanel: React.FC<ScenePanelProps> = ({
           </div>
           <input
             type="range"
+            aria-label="Max bounce depth"
             className="lab-slider"
             min={4}
             max={32}
@@ -273,6 +280,7 @@ export const ScenePanel: React.FC<ScenePanelProps> = ({
           <span className="text-slate-400">PCG32 Seed</span>
           <input
             type="number"
+            aria-label="PCG32 seed"
             value={settings.seed}
             onChange={(e) => {
               const v = parseInt(e.target.value, 10);
@@ -285,6 +293,7 @@ export const ScenePanel: React.FC<ScenePanelProps> = ({
         <div className="flex items-center justify-between text-[11px]">
           <span className="text-slate-400">Backend Engine</span>
           <select
+            aria-label="Backend engine"
             value={settings.backendPref}
             onChange={(e) => onUpdateSettings({ backendPref: e.target.value as BackendPreference }, true, true)}
             className="h-6 px-1.5 rounded bg-slate-950 border border-slate-700/60 text-[10.5px] text-slate-200"

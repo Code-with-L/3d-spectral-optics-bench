@@ -32,6 +32,7 @@ const NumRow: React.FC<NumRowProps> = ({ label, unit, value, min, max, step, onC
       <div className="flex items-center gap-1">
         <input
           type="number"
+          aria-label={label}
           value={Number(value.toFixed(2))}
           step={step}
           min={min}
@@ -47,6 +48,7 @@ const NumRow: React.FC<NumRowProps> = ({ label, unit, value, min, max, step, onC
     </div>
     <input
       type="range"
+      aria-label={`${label} slider`}
       className="lab-slider"
       min={min}
       max={max}
@@ -121,6 +123,7 @@ export const PartInspector: React.FC<PartInspectorProps> = ({
         <div className="flex items-center gap-1.5">
           <input
             type="text"
+            aria-label="Part name"
             value={part.name}
             onChange={(e) => update({ name: e.target.value }, false)}
             onBlur={() => update({ name: part.name }, true)}
@@ -247,6 +250,7 @@ export const PartInspector: React.FC<PartInspectorProps> = ({
           <div className="space-y-1">
             <label className="text-[11px] text-slate-400 block">Spectrum</label>
             <select
+              aria-label="Light spectrum"
               value={part.spectrum}
               onChange={(e) => update({ spectrum: e.target.value as SpectrumType }, true)}
               className="w-full h-7 px-2 rounded-md bg-slate-950/80 border border-slate-700/60 text-xs text-slate-100 focus:outline-none focus:border-sky-400"
@@ -510,6 +514,7 @@ export const PartInspector: React.FC<PartInspectorProps> = ({
           <div className="space-y-1">
             <label className="text-[11px] text-slate-400 block">Reflective Metal</label>
             <select
+              aria-label="Reflective metal"
               value={part.metal}
               onChange={(e) => update({ metal: e.target.value as MetalId }, true)}
               className="w-full h-7 px-2 rounded-md bg-slate-950/80 border border-slate-700/60 text-xs text-slate-100 focus:outline-none focus:border-sky-400"
@@ -634,6 +639,7 @@ export const PartInspector: React.FC<PartInspectorProps> = ({
             Optical Glass (Sellmeier)
           </h3>
           <select
+            aria-label="Optical glass"
             value={part.glass}
             onChange={(e) => update({ glass: e.target.value as GlassId }, true)}
             className="w-full h-7 px-2 rounded-md bg-slate-950/80 border border-slate-700/60 text-xs text-slate-100 focus:outline-none focus:border-sky-400"
@@ -668,6 +674,7 @@ export const PartInspector: React.FC<PartInspectorProps> = ({
             Thin-Film Coating (Airy)
           </h3>
           <select
+            aria-label="Thin-film coating"
             value={part.coating.type}
             onChange={(e) => {
               const type = e.target.value as CoatingType;
