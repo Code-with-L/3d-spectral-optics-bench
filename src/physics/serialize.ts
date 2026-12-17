@@ -1,5 +1,5 @@
-import { createDefaultSettings, createPart, loadPresetState } from './presets';
-import type { CameraState, OpticalPart, RenderSettings, SceneState } from './types';
+import { createDefaultSettings, createPart, PART_KINDS, reservePartIds } from './presets';
+import type { CameraState, OpticalPart, PartKind, RenderSettings, SceneState } from './types';
 
 interface CompactScene {
   v: 1;
@@ -40,6 +40,8 @@ const DEFAULT_KEYS: (keyof OpticalPart)[] = [
   'metal',
 ];
 
+const KNOWN_KINDS = new Set<string>(PART_KINDS);
+
 function stripPart(part: OpticalPart): Partial<OpticalPart> {
   const def = createPart(part.kind, { id: part.id });
   const out: Record<string, unknown> = { id: part.id, kind: part.kind };
@@ -72,6 +74,34 @@ function fromBase64Url(b64: string): string {
   return new TextDecoder().decode(bytes);
 }
 
+/** True when a JSON payload contains a null or non-finite number anywhere (JSON turns NaN/Infinity into null). */
+function hasBadValues(obj: Record<string, unknown>): boolean {
+  for (const value of Object.values(obj)) {
+    if (value === null) return true;
+    if (typeof value === 'number' && !Number.isFinite(value)) return true;
+    if (Array.isArray(value)) {
+      if (value.some((item) => typeof item !== 'number' || !Number.isFinite(item))) return true;
+    } else if (typeof value === 'object' && hasBadValues(value as Record<string, unknown>)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isValidCamera(c: unknown): c is CameraState {
+  if (!c || typeof c !== 'object') return false;
+  const cam = c as Record<string, unknown>;
+  if (!Array.isArray(cam.target) || cam.target.length !== 3) return false;
+  for (const [key, value] of Object.entries(cam)) {
+    if (key === 'target') {
+      if (!cam.target.every((n) => typeof n === 'number' && Number.isFinite(n))) return false;
+    } else if (typeof value !== 'number' || !Number.isFinite(value)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export function encodeSceneToHash(scene: SceneState): string {
   const payload: CompactScene = {
     v: 1,
@@ -94,24 +124,35 @@ export function encodeSceneToHash(scene: SceneState): string {
   return `#s=${toBase64Url(JSON.stringify(payload))}`;
 }
 
+/**
+ * Decode a scene from a URL hash.
+ *
+ * Contract: returns `null` for any invalid payload (bad base64/JSON, wrong version,
+ * invalid camera, null/non-finite numbers). Parts with an unknown kind are dropped;
+ * if no parts survive, returns `null`. Never throws.
+ */
 export function decodeSceneFromHash(hash: string): SceneState | null {
   try {
     const m = hash.match(/s=([A-Za-z0-9_-]+)/);
     if (!m) return null;
     const raw = JSON.parse(fromBase64Url(m[1])) as CompactScene;
-    if (!raw || raw.v !== 1 || !Array.isArray(raw.p)) return null;
-    const parts: OpticalPart[] = raw.p
-      .filter((item): item is Partial<OpticalPart> & { kind: OpticalPart['kind'] } => typeof item?.kind === 'string')
-      .slice(0, 24)
-      .map((item) => createPart(item.kind, item));
-    const fallback = loadPresetState(raw.pr || 'prism-rainbow');
+    if (!raw || raw.v !== 1 || !Array.isArray(raw.p) || !isValidCamera(raw.c)) return null;
+    if (raw.s && typeof raw.s === 'object' && hasBadValues(raw.s as unknown as Record<string, unknown>)) {
+      return null;
+    }
+    const items = raw.p.filter((item): item is Partial<OpticalPart> & { kind: PartKind } => {
+      if (typeof item?.kind !== 'string' || !KNOWN_KINDS.has(item.kind)) return false;
+      if (typeof item.id !== 'string') return false;
+      return !hasBadValues(item as unknown as Record<string, unknown>);
+    });
+    const parts: OpticalPart[] = items.slice(0, 24).map((item) => createPart(item.kind, item));
+    if (parts.length === 0) return null;
+    reservePartIds(parts.map((p) => p.id));
     const settings: RenderSettings = { ...createDefaultSettings(), ...(raw.s ?? {}) };
-    const camera: CameraState =
-      raw.c && Array.isArray(raw.c.target) && raw.c.target.length === 3 ? raw.c : fallback.camera;
     return {
       presetId: raw.pr || 'custom',
-      parts: parts.length > 0 ? parts : fallback.parts,
-      camera,
+      parts,
+      camera: raw.c,
       settings,
     };
   } catch {
