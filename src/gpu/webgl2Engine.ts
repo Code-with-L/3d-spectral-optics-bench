@@ -417,11 +417,16 @@ export class WebGl2Engine implements RenderEngine {
   }
 
   async captureFrame(): Promise<Blob | null> {
-    if (!this.lastScene || this.contextLost) return null;
+    if (!this.lastScene || this.contextLost) {
+      console.warn('[capture] unavailable', { hasScene: !!this.lastScene, contextLost: this.contextLost });
+      return null;
+    }
     // Without preserveDrawingBuffer the canvas is cleared after compositing, so redraw the
     // display pass in this same task and snapshot it immediately.
     this.displayPass(this.lastScene, this.lastFlags);
-    return canvasToPngBlob(this.canvas);
+    const blob = canvasToPngBlob(this.canvas);
+    console.info('[capture] blob', blob?.size ?? null);
+    return blob;
   }
 
   getStats(): EngineStats {
