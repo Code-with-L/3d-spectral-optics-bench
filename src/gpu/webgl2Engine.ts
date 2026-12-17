@@ -8,6 +8,7 @@ import { GLASS_CATALOG } from '../physics/materials';
 import { computeCameraFrame } from '../physics/math3d';
 import type { EngineStats, OpticalPart, SceneState, ScreenBufferData } from '../physics/types';
 import type { GpuParityResult } from '../physics/validation';
+import { canvasToPngBlob } from './canvasCapture';
 import { SCREEN_H, SCREEN_W, SPEC_BINS, SPEC_H, SPEC_W, type RenderEngine } from './engineInterface';
 import { packGlasses, packParts, packTables, type PackedPartsResult } from './scenePack';
 import { GLSL_CAMERA_FS, GLSL_DISPLAY_FS, GLSL_PHOTON_FS, GLSL_PHOTON_VS, GLSL_QUAD_VS } from './webgl2Shaders';
@@ -420,7 +421,7 @@ export class WebGl2Engine implements RenderEngine {
     // Without preserveDrawingBuffer the canvas is cleared after compositing, so redraw the
     // display pass in this same task and snapshot it immediately.
     this.displayPass(this.lastScene, this.lastFlags);
-    return new Promise((resolve) => this.canvas.toBlob((b) => resolve(b), 'image/png'));
+    return canvasToPngBlob(this.canvas);
   }
 
   getStats(): EngineStats {

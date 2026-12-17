@@ -26,6 +26,7 @@ import { add3, cameraRayFromNdc, clamp, computeCameraFrame, dot3, norm3, reflect
 import { PcgRng, hashSeed3 } from '../physics/rng';
 import type { EngineStats, OpticalPart, Ray, SceneState, ScreenBufferData, Vec3 } from '../physics/types';
 import type { GpuParityResult } from '../physics/validation';
+import { canvasToPngBlob } from './canvasCapture';
 import { SPEC_BINS, SPEC_H, SPEC_W, type RenderEngine } from './engineInterface';
 
 const RAY_EPS = 2e-3;
@@ -390,7 +391,7 @@ export class CpuEngine implements RenderEngine {
   }
 
   async captureFrame(): Promise<Blob | null> {
-    return new Promise((resolve) => this.canvas.toBlob((b) => resolve(b), 'image/png'));
+    return canvasToPngBlob(this.canvas);
   }
 
   async readScreenData(slot: number, part: OpticalPart): Promise<ScreenBufferData | null> {
