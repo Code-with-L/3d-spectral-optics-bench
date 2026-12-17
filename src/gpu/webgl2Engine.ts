@@ -8,7 +8,6 @@ import { GLASS_CATALOG } from '../physics/materials';
 import { computeCameraFrame } from '../physics/math3d';
 import type { EngineStats, OpticalPart, SceneState, ScreenBufferData } from '../physics/types';
 import type { GpuParityResult } from '../physics/validation';
-import { canvasToPngBlob } from './canvasCapture';
 import { SCREEN_H, SCREEN_W, SPEC_BINS, SPEC_H, SPEC_W, type RenderEngine } from './engineInterface';
 import { packGlasses, packParts, packTables, type PackedPartsResult } from './scenePack';
 import { GLSL_CAMERA_FS, GLSL_DISPLAY_FS, GLSL_PHOTON_FS, GLSL_PHOTON_VS, GLSL_QUAD_VS } from './webgl2Shaders';
@@ -92,6 +91,10 @@ export class WebGl2Engine implements RenderEngine {
   private canvasH = 360;
   private lastScene: SceneState | null = null;
   private lastFlags = 0;
+  private captureFbo: WebGLFramebuffer | null = null;
+  private captureTex: WebGLTexture | null = null;
+  private captureW = 0;
+  private captureH = 0;
   private scene: SceneState | null = null;
   private packed: PackedPartsResult | null = null;
   private selectedId: string | null = null;
@@ -400,9 +403,9 @@ export class WebGl2Engine implements RenderEngine {
     }
   }
 
-  private displayPass(scene: SceneState, flags: number): void {
+  private displayPass(scene: SceneState, flags: number, target: WebGLFramebuffer | null = null): void {
     const gl = this.gl;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target);
     gl.viewport(0, 0, this.canvasW, this.canvasH);
     gl.disable(gl.BLEND);
     gl.useProgram(this.displayProg);
@@ -421,12 +424,48 @@ export class WebGl2Engine implements RenderEngine {
       console.warn('[capture] unavailable', { hasScene: !!this.lastScene, contextLost: this.contextLost });
       return null;
     }
-    // Without preserveDrawingBuffer the canvas is cleared after compositing, so redraw the
-    // display pass in this same task and snapshot it immediately.
-    this.displayPass(this.lastScene, this.lastFlags);
-    const blob = canvasToPngBlob(this.canvas);
-    console.info('[capture] blob', blob?.size ?? null);
-    return blob;
+    const gl = this.gl;
+    const w = this.canvasW;
+    const h = this.canvasH;
+
+    // Render the display pass into an RGBA8 FBO and read that back. Reading the default
+    // canvas (toDataURL/toBlob) stalls or comes back empty under software GL, while
+    // FBO readPixels is the path the parity check already exercises on CI.
+    if (!this.captureTex || this.captureW !== w || this.captureH !== h) {
+      if (this.captureFbo) gl.deleteFramebuffer(this.captureFbo);
+      if (this.captureTex) gl.deleteTexture(this.captureTex);
+      this.captureTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, this.captureTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      this.captureFbo = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.captureFbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.captureTex, 0);
+      this.captureW = w;
+      this.captureH = h;
+    }
+
+    this.displayPass(this.lastScene, this.lastFlags, this.captureFbo);
+    const px = new Uint8Array(w * h * 4);
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+    const c2 = document.createElement('canvas');
+    c2.width = w;
+    c2.height = h;
+    const ctx = c2.getContext('2d');
+    if (!ctx) return null;
+    const img = ctx.createImageData(w, h);
+    const rowBytes = w * 4;
+    for (let y = 0; y < h; y++) {
+      // readPixels is bottom-up; canvas ImageData is top-down
+      const src = (h - 1 - y) * rowBytes;
+      img.data.set(px.subarray(src, src + rowBytes), y * rowBytes);
+    }
+    ctx.putImageData(img, 0, 0);
+    console.info('[capture] readback', w, h);
+    return new Promise((resolve) => c2.toBlob((b) => resolve(b), 'image/png'));
   }
 
   getStats(): EngineStats {
@@ -564,6 +603,8 @@ export class WebGl2Engine implements RenderEngine {
     gl.deleteFramebuffer(this.atlasRgb.fbo);
     gl.deleteTexture(this.camTarget.tex);
     gl.deleteFramebuffer(this.camTarget.fbo);
+    if (this.captureTex) gl.deleteTexture(this.captureTex);
+    if (this.captureFbo) gl.deleteFramebuffer(this.captureFbo);
     gl.deleteVertexArray(this.vao);
   }
 }
