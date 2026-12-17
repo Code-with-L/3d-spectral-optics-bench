@@ -10,10 +10,34 @@ interface CompactScene {
 }
 
 const DEFAULT_KEYS: (keyof OpticalPart)[] = [
-  'name', 'enabled', 'x', 'y', 'z', 'yaw', 'tilt', 'spectrum', 'power',
-  'beamWidth', 'beamHeight', 'beamShape', 'halfAngle', 'importanceSample',
-  'slitWidth', 'slitHeight', 'outerSize', 'size', 'height', 'width',
-  'apexAngle', 'r1', 'r2', 'thickness', 'diameter', 'glass', 'absorptionScale', 'metal',
+  'name',
+  'enabled',
+  'x',
+  'y',
+  'z',
+  'yaw',
+  'tilt',
+  'spectrum',
+  'power',
+  'beamWidth',
+  'beamHeight',
+  'beamShape',
+  'halfAngle',
+  'importanceSample',
+  'slitWidth',
+  'slitHeight',
+  'outerSize',
+  'size',
+  'height',
+  'width',
+  'apexAngle',
+  'r1',
+  'r2',
+  'thickness',
+  'diameter',
+  'glass',
+  'absorptionScale',
+  'metal',
 ];
 
 function stripPart(part: OpticalPart): Partial<OpticalPart> {
@@ -82,7 +106,8 @@ export function decodeSceneFromHash(hash: string): SceneState | null {
       .map((item) => createPart(item.kind, item));
     const fallback = loadPresetState(raw.pr || 'prism-rainbow');
     const settings: RenderSettings = { ...createDefaultSettings(), ...(raw.s ?? {}) };
-    const camera: CameraState = raw.c && Array.isArray(raw.c.target) && raw.c.target.length === 3 ? raw.c : fallback.camera;
+    const camera: CameraState =
+      raw.c && Array.isArray(raw.c.target) && raw.c.target.length === 3 ? raw.c : fallback.camera;
     return {
       presetId: raw.pr || 'custom',
       parts: parts.length > 0 ? parts : fallback.parts,

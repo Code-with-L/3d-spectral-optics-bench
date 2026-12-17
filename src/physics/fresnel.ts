@@ -89,7 +89,7 @@ export function fresnelThinFilm(
   thicknessNm: number,
   n2: number,
   k2: number,
-  lambdaNm: number
+  lambdaNm: number,
 ): number {
   const c0v = clamp(cosTheta0, 0, 1);
   const sin2_0 = Math.max(0, 1 - c0v * c0v);

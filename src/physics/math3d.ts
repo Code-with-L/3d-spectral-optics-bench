@@ -20,11 +20,7 @@ export function dot3(a: Vec3, b: Vec3): number {
 }
 
 export function cross3(a: Vec3, b: Vec3): Vec3 {
-  return [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
-  ];
+  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 }
 
 export function len3(a: Vec3): number {
@@ -163,7 +159,7 @@ export function projectWorldToScreen(
   frame: CameraFrame,
   p: Vec3,
   width: number,
-  height: number
+  height: number,
 ): { x: number; y: number; depth: number } | null {
   const v = sub3(p, frame.eye);
   const depth = dot3(v, frame.forward);

@@ -10,13 +10,7 @@ import {
   SPEC_W,
   type RenderEngine,
 } from './engineInterface';
-import {
-  packGlasses,
-  packParts,
-  packTables,
-  writeUniformsBuffer,
-  type PackedPartsResult,
-} from './scenePack';
+import { packGlasses, packParts, packTables, writeUniformsBuffer, type PackedPartsResult } from './scenePack';
 import commonWgsl from './shaders/common.wgsl?raw';
 import opticsWgsl from './shaders/optics.wgsl?raw';
 import intersectWgsl from './shaders/intersect.wgsl?raw';
@@ -131,7 +125,7 @@ export class WebGpuEngine implements RenderEngine {
       resolveSpec: GPUComputePipeline;
       camera: GPUComputePipeline;
       display: GPURenderPipeline;
-    }
+    },
   ) {
     this.canvas = canvas;
     this.device = device;
@@ -275,7 +269,8 @@ export class WebGpuEngine implements RenderEngine {
     const format = navigator.gpu.getPreferredCanvasFormat();
     ctx.configure({ device, format, alphaMode: 'opaque' });
 
-    const info = (adapter as unknown as { info?: { vendor?: string; architecture?: string; description?: string } }).info;
+    const info = (adapter as unknown as { info?: { vendor?: string; architecture?: string; description?: string } })
+      .info;
     const adapterDesc = info?.description || info?.architecture || info?.vendor || 'GPU Adapter';
 
     const shared = `${commonWgsl}\n${opticsWgsl}\n${intersectWgsl}\n`;
@@ -474,7 +469,7 @@ export class WebGpuEngine implements RenderEngine {
           perChunk,
           this.totalPhotonsSpec,
           this.totalPhotonsRgb,
-          false
+          false,
         );
         this.device.queue.writeBuffer(this.uniformBuf, 0, this.uniformArrBuf);
 
@@ -519,7 +514,7 @@ export class WebGpuEngine implements RenderEngine {
           rgbChunk,
           this.totalPhotonsSpec,
           this.totalPhotonsRgb,
-          true
+          true,
         );
         this.device.queue.writeBuffer(this.uniformBufRgb, 0, this.uniformRgbArrBuf);
 
@@ -550,7 +545,7 @@ export class WebGpuEngine implements RenderEngine {
       chunk,
       Math.max(1, this.totalPhotonsSpec),
       Math.max(1, this.totalPhotonsRgb),
-      false
+      false,
     );
     this.device.queue.writeBuffer(this.uniformBuf, 0, this.uniformArrBuf);
 
@@ -591,35 +586,38 @@ export class WebGpuEngine implements RenderEngine {
       this.statsMapping = true;
       const dtSec = Math.max(0.05, (now - this.lastStatsTime) / 1000);
       this.lastStatsTime = now;
-      void this.statsReadBuf.mapAsync(GPUMapMode.READ).then(() => {
-        if (this.disposed) return;
-        const arr = new Float32Array(this.statsReadBuf.getMappedRange().slice(0));
-        this.statsReadBuf.unmap();
-        this.statsMapping = false;
+      void this.statsReadBuf
+        .mapAsync(GPUMapMode.READ)
+        .then(() => {
+          if (this.disposed) return;
+          const arr = new Float32Array(this.statsReadBuf.getMappedRange().slice(0));
+          this.statsReadBuf.unmap();
+          this.statsMapping = false;
 
-        const photons = arr[0];
-        const events = arr[1];
-        const deposited = arr[2];
-        const emittedFlux = arr[3];
-        const lostFlux = arr[4];
-        const overflow = arr[5];
+          const photons = arr[0];
+          const events = arr[1];
+          const deposited = arr[2];
+          const emittedFlux = arr[3];
+          const lostFlux = arr[4];
+          const overflow = arr[5];
 
-        const dPhot = Math.max(0, photons - this.lastStatsPhotons);
-        const dEv = Math.max(0, events - this.lastStatsEvents);
-        this.lastStatsPhotons = photons;
-        this.lastStatsEvents = events;
+          const dPhot = Math.max(0, photons - this.lastStatsPhotons);
+          const dEv = Math.max(0, events - this.lastStatsEvents);
+          this.lastStatsPhotons = photons;
+          this.lastStatsEvents = events;
 
-        this.cachedStats.photonsTraced = photons;
-        this.cachedStats.depositedPhotons = deposited;
-        this.cachedStats.photonsPerSec = dPhot / dtSec;
-        this.cachedStats.eventsPerSec = dEv / dtSec;
-        this.cachedStats.lostEnergyFraction = emittedFlux > 0 ? lostFlux / emittedFlux : 0;
-        this.cachedStats.overflowCount = overflow;
-        // Poisson relative noise estimate across illuminated fraction of screen
-        this.cachedStats.noiseEstimate = deposited > 16 ? Math.min(1, 25 / Math.sqrt(deposited)) : 1;
-      }).catch(() => {
-        this.statsMapping = false;
-      });
+          this.cachedStats.photonsTraced = photons;
+          this.cachedStats.depositedPhotons = deposited;
+          this.cachedStats.photonsPerSec = dPhot / dtSec;
+          this.cachedStats.eventsPerSec = dEv / dtSec;
+          this.cachedStats.lostEnergyFraction = emittedFlux > 0 ? lostFlux / emittedFlux : 0;
+          this.cachedStats.overflowCount = overflow;
+          // Poisson relative noise estimate across illuminated fraction of screen
+          this.cachedStats.noiseEstimate = deposited > 16 ? Math.min(1, 25 / Math.sqrt(deposited)) : 1;
+        })
+        .catch(() => {
+          this.statsMapping = false;
+        });
     }
   }
 
@@ -638,10 +636,7 @@ export class WebGpuEngine implements RenderEngine {
       enc.copyBufferToBuffer(this.specAccumBuf, byteOffSpec, this.specReadBuf, 0, SPEC_SLOT_LEN * 4);
       this.device.queue.submit([enc.finish()]);
 
-      await Promise.all([
-        this.screenReadBuf.mapAsync(GPUMapMode.READ),
-        this.specReadBuf.mapAsync(GPUMapMode.READ),
-      ]);
+      await Promise.all([this.screenReadBuf.mapAsync(GPUMapMode.READ), this.specReadBuf.mapAsync(GPUMapMode.READ)]);
       const xyz = new Float32Array(this.screenReadBuf.getMappedRange().slice(0));
       const spectrum = new Float32Array(this.specReadBuf.getMappedRange().slice(0));
       this.screenReadBuf.unmap();
@@ -669,8 +664,16 @@ export class WebGpuEngine implements RenderEngine {
         physicalHeightMm: part.height,
       };
     } catch {
-      try { this.screenReadBuf.unmap(); } catch { /* ignore */ }
-      try { this.specReadBuf.unmap(); } catch { /* ignore */ }
+      try {
+        this.screenReadBuf.unmap();
+      } catch {
+        /* ignore */
+      }
+      try {
+        this.specReadBuf.unmap();
+      } catch {
+        /* ignore */
+      }
       return null;
     } finally {
       this.screenMapping = false;
@@ -679,7 +682,14 @@ export class WebGpuEngine implements RenderEngine {
 
   async runParityCheck(parts: OpticalPart[], expectedCpuU: number): Promise<GpuParityResult> {
     if (this.disposed || this.deviceLost || !this.scene) {
-      return { tested: false, backend: 'WebGPU', cpuUvU: expectedCpuU, gpuUvU: 0, errorMm: 0, note: 'Device unavailable.' };
+      return {
+        tested: false,
+        backend: 'WebGPU',
+        cpuUvU: expectedCpuU,
+        gpuUvU: 0,
+        errorMm: 0,
+        note: 'Device unavailable.',
+      };
     }
     const savedScene = this.scene;
     const savedSel = this.selectedId;
@@ -694,8 +704,18 @@ export class WebGpuEngine implements RenderEngine {
     enc.clearBuffer(this.specSplatBuf);
     enc.clearBuffer(this.statsAtomicBuf);
     writeUniformsBuffer(
-      this.uniformF32, this.uniformU32, savedScene, testPacked,
-      this.canvasW, this.canvasH, 777, 0, nPhotons, nPhotons, 1, false
+      this.uniformF32,
+      this.uniformU32,
+      savedScene,
+      testPacked,
+      this.canvasW,
+      this.canvasH,
+      777,
+      0,
+      nPhotons,
+      nPhotons,
+      1,
+      false,
     );
     this.device.queue.writeBuffer(this.uniformBuf, 0, this.uniformArrBuf);
 
@@ -720,12 +740,18 @@ export class WebGpuEngine implements RenderEngine {
     this.updateScene(savedScene, savedSel, true, true);
 
     if (!data) {
-      return { tested: false, backend: 'WebGPU', cpuUvU: expectedCpuU, gpuUvU: 0, errorMm: 0, note: 'Readback busy; retry.' };
+      return {
+        tested: false,
+        backend: 'WebGPU',
+        cpuUvU: expectedCpuU,
+        gpuUvU: 0,
+        errorMm: 0,
+        note: 'Readback busy; retry.',
+      };
     }
     let sumY = 0;
     let sumUY = 0;
     for (let y = 0; y < data.height; y++) {
-
       for (let x = 0; x < data.width; x++) {
         const lum = data.xyz[(y * data.width + x) * 4 + 1];
         if (lum > 0) {
@@ -735,7 +761,14 @@ export class WebGpuEngine implements RenderEngine {
       }
     }
     if (sumY <= 1e-12) {
-      return { tested: true, backend: 'WebGPU', cpuUvU: expectedCpuU, gpuUvU: 0, errorMm: 999, note: 'No photons reached screen on GPU.' };
+      return {
+        tested: true,
+        backend: 'WebGPU',
+        cpuUvU: expectedCpuU,
+        gpuUvU: 0,
+        errorMm: 999,
+        note: 'No photons reached screen on GPU.',
+      };
     }
     const gpuU = sumUY / sumY;
     const errorMm = (gpuU - expectedCpuU) * scr.width;
@@ -753,14 +786,34 @@ export class WebGpuEngine implements RenderEngine {
     if (this.disposed) return;
     this.disposed = true;
     const bufs = [
-      this.uniformBuf, this.uniformBufRgb, this.tablesBuf, this.partsBuf, this.glassesBuf,
-      this.irradSplatBuf, this.irradAccumSpecBuf, this.irradAccumRgbBuf, this.specSplatBuf,
-      this.specAccumBuf, this.statsAtomicBuf, this.statsAccumBuf, this.statsReadBuf,
-      this.screenReadBuf, this.specReadBuf, this.cameraAccumBuf,
+      this.uniformBuf,
+      this.uniformBufRgb,
+      this.tablesBuf,
+      this.partsBuf,
+      this.glassesBuf,
+      this.irradSplatBuf,
+      this.irradAccumSpecBuf,
+      this.irradAccumRgbBuf,
+      this.specSplatBuf,
+      this.specAccumBuf,
+      this.statsAtomicBuf,
+      this.statsAccumBuf,
+      this.statsReadBuf,
+      this.screenReadBuf,
+      this.specReadBuf,
+      this.cameraAccumBuf,
     ];
     for (const b of bufs) {
-      try { b.destroy(); } catch { /* ignore */ }
+      try {
+        b.destroy();
+      } catch {
+        /* ignore */
+      }
     }
-    try { this.device.destroy(); } catch { /* ignore */ }
+    try {
+      this.device.destroy();
+    } catch {
+      /* ignore */
+    }
   }
 }

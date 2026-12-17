@@ -63,15 +63,19 @@ export function App() {
   const dragSnapshotRef = useRef<OpticalPart[] | null>(null);
   const [historyMeta, setHistoryMeta] = useState({ undo: 0, redo: 0 });
 
-  const syncHistoryMeta = () =>
+  const syncHistoryMeta = useCallback(() => {
     setHistoryMeta({ undo: undoStackRef.current.length, redo: redoStackRef.current.length });
+  }, []);
 
-  const pushUndo = (snapshot: OpticalPart[]) => {
-    undoStackRef.current.push(snapshot.map(clonePart));
-    if (undoStackRef.current.length > 50) undoStackRef.current.shift();
-    redoStackRef.current = [];
-    syncHistoryMeta();
-  };
+  const pushUndo = useCallback(
+    (snapshot: OpticalPart[]) => {
+      undoStackRef.current.push(snapshot.map(clonePart));
+      if (undoStackRef.current.length > 50) undoStackRef.current.shift();
+      redoStackRef.current = [];
+      syncHistoryMeta();
+    },
+    [syncHistoryMeta],
+  );
 
   const handleEngineReady = useCallback((eng: RenderEngine, err?: string) => {
     setEngine(eng);
@@ -83,85 +87,100 @@ export function App() {
     setStats(st);
   }, []);
 
-  const handleSelectPreset = useCallback((id: string) => {
-    if (id === 'custom') return;
-    setScene((prev) => {
-      pushUndo(prev.parts);
-      const next = loadPresetState(id, {
-        backendPref: prev.settings.backendPref,
-        photonsPerFrame: prev.settings.photonsPerFrame,
-        snapMm: prev.settings.snapMm,
-        ambientLevel: prev.settings.ambientLevel,
-        gamutMap: prev.settings.gamutMap,
-        toneMap: prev.settings.toneMap,
-        screenGrid: prev.settings.screenGrid,
+  const handleSelectPreset = useCallback(
+    (id: string) => {
+      if (id === 'custom') return;
+      setScene((prev) => {
+        pushUndo(prev.parts);
+        const next = loadPresetState(id, {
+          backendPref: prev.settings.backendPref,
+          photonsPerFrame: prev.settings.photonsPerFrame,
+          snapMm: prev.settings.snapMm,
+          ambientLevel: prev.settings.ambientLevel,
+          gamutMap: prev.settings.gamutMap,
+          toneMap: prev.settings.toneMap,
+          screenGrid: prev.settings.screenGrid,
+        });
+        const focus =
+          next.parts.find((p) => p.kind !== 'collimated-source' && p.kind !== 'point-source' && p.kind !== 'screen') ??
+          next.parts[0];
+        setSelectedPartId(focus?.id ?? null);
+        return next;
       });
-      const focus =
-        next.parts.find((p) => p.kind !== 'collimated-source' && p.kind !== 'point-source' && p.kind !== 'screen') ??
-        next.parts[0];
-      setSelectedPartId(focus?.id ?? null);
-      return next;
-    });
-    setSceneVersion((v) => v + 1);
-  }, []);
+      setSceneVersion((v) => v + 1);
+    },
+    [pushUndo],
+  );
 
-  const handleUpdatePart = useCallback((id: string, patch: Partial<OpticalPart>, commitHistory = true) => {
-    setScene((prev) => {
-      if (!commitHistory && !dragSnapshotRef.current) {
-        dragSnapshotRef.current = prev.parts.map(clonePart);
-      }
-      if (commitHistory) {
-        const snap = dragSnapshotRef.current ?? prev.parts;
-        dragSnapshotRef.current = null;
-        pushUndo(snap);
-      }
-      const parts = prev.parts.map((p) =>
-        p.id === id ? { ...p, ...patch, coating: patch.coating ? { ...p.coating, ...patch.coating } : p.coating } : p
-      );
-      return { ...prev, parts };
-    });
-    setSceneVersion((v) => v + 1);
-  }, []);
+  const handleUpdatePart = useCallback(
+    (id: string, patch: Partial<OpticalPart>, commitHistory = true) => {
+      setScene((prev) => {
+        if (!commitHistory && !dragSnapshotRef.current) {
+          dragSnapshotRef.current = prev.parts.map(clonePart);
+        }
+        if (commitHistory) {
+          const snap = dragSnapshotRef.current ?? prev.parts;
+          dragSnapshotRef.current = null;
+          pushUndo(snap);
+        }
+        const parts = prev.parts.map((p) =>
+          p.id === id ? { ...p, ...patch, coating: patch.coating ? { ...p.coating, ...patch.coating } : p.coating } : p,
+        );
+        return { ...prev, parts };
+      });
+      setSceneVersion((v) => v + 1);
+    },
+    [pushUndo],
+  );
 
-  const handleAddPart = useCallback((kind: PartKind) => {
-    setScene((prev) => {
-      if (prev.parts.length >= 24) return prev;
-      pushUndo(prev.parts);
-      const p = createPart(kind);
-      setSelectedPartId(p.id);
-      setDockTab('part');
-      return { ...prev, presetId: 'custom', parts: [...prev.parts, p] };
-    });
-    setSceneVersion((v) => v + 1);
-  }, []);
+  const handleAddPart = useCallback(
+    (kind: PartKind) => {
+      setScene((prev) => {
+        if (prev.parts.length >= 24) return prev;
+        pushUndo(prev.parts);
+        const p = createPart(kind);
+        setSelectedPartId(p.id);
+        setDockTab('part');
+        return { ...prev, presetId: 'custom', parts: [...prev.parts, p] };
+      });
+      setSceneVersion((v) => v + 1);
+    },
+    [pushUndo],
+  );
 
-  const handleDuplicatePart = useCallback((id: string) => {
-    setScene((prev) => {
-      if (prev.parts.length >= 24) return prev;
-      const src = prev.parts.find((p) => p.id === id);
-      if (!src) return prev;
-      pushUndo(prev.parts);
-      const copy: OpticalPart = {
-        ...clonePart(src),
-        id: nextPartId(src.kind.slice(0, 3)),
-        name: `${src.name} (copy)`,
-        x: Math.min(580, src.x + 28),
-      };
-      setSelectedPartId(copy.id);
-      return { ...prev, presetId: 'custom', parts: [...prev.parts, copy] };
-    });
-    setSceneVersion((v) => v + 1);
-  }, []);
+  const handleDuplicatePart = useCallback(
+    (id: string) => {
+      setScene((prev) => {
+        if (prev.parts.length >= 24) return prev;
+        const src = prev.parts.find((p) => p.id === id);
+        if (!src) return prev;
+        pushUndo(prev.parts);
+        const copy: OpticalPart = {
+          ...clonePart(src),
+          id: nextPartId(src.kind.slice(0, 3)),
+          name: `${src.name} (copy)`,
+          x: Math.min(580, src.x + 28),
+        };
+        setSelectedPartId(copy.id);
+        return { ...prev, presetId: 'custom', parts: [...prev.parts, copy] };
+      });
+      setSceneVersion((v) => v + 1);
+    },
+    [pushUndo],
+  );
 
-  const handleDeletePart = useCallback((id: string) => {
-    setScene((prev) => {
-      pushUndo(prev.parts);
-      const nextParts = prev.parts.filter((p) => p.id !== id);
-      setSelectedPartId((cur) => (cur === id ? nextParts[0]?.id ?? null : cur));
-      return { ...prev, presetId: 'custom', parts: nextParts };
-    });
-    setSceneVersion((v) => v + 1);
-  }, []);
+  const handleDeletePart = useCallback(
+    (id: string) => {
+      setScene((prev) => {
+        pushUndo(prev.parts);
+        const nextParts = prev.parts.filter((p) => p.id !== id);
+        setSelectedPartId((cur) => (cur === id ? (nextParts[0]?.id ?? null) : cur));
+        return { ...prev, presetId: 'custom', parts: nextParts };
+      });
+      setSceneVersion((v) => v + 1);
+    },
+    [pushUndo],
+  );
 
   const handleUndo = useCallback(() => {
     const prevParts = undoStackRef.current.pop();
@@ -172,7 +191,7 @@ export function App() {
       return { ...cur, parts: prevParts };
     });
     setSceneVersion((v) => v + 1);
-  }, []);
+  }, [syncHistoryMeta]);
 
   const handleRedo = useCallback(() => {
     const nextParts = redoStackRef.current.pop();
@@ -183,7 +202,7 @@ export function App() {
       return { ...cur, parts: nextParts };
     });
     setSceneVersion((v) => v + 1);
-  }, []);
+  }, [syncHistoryMeta]);
 
   const handleUpdateCamera = useCallback((camera: CameraState) => {
     setScene((prev) => ({ ...prev, camera }));
@@ -204,7 +223,7 @@ export function App() {
       if (resetPhotons) setSceneVersion((v) => v + 1);
       else if (resetCamera) setCameraVersion((v) => v + 1);
     },
-    []
+    [],
   );
 
   const handleUpdateSplitPos = useCallback((splitPos: number) => {
@@ -245,7 +264,16 @@ export function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [handleUndo, handleRedo, handleUpdateSettings, handleResetCamera, handleDeletePart, handleSelectPreset, scene.settings.paused, selectedPartId]);
+  }, [
+    handleUndo,
+    handleRedo,
+    handleUpdateSettings,
+    handleResetCamera,
+    handleDeletePart,
+    handleSelectPreset,
+    scene.settings.paused,
+    selectedPartId,
+  ]);
 
   const selectedPart = scene.parts.find((p) => p.id === selectedPartId) ?? null;
 
@@ -376,7 +404,9 @@ export function App() {
                   onDeletePart={handleDeletePart}
                   onUpdateSettings={handleUpdateSettings}
                   onResetCamera={handleResetCamera}
-                  onResetPreset={() => handleSelectPreset(scene.presetId === 'custom' ? 'prism-rainbow' : scene.presetId)}
+                  onResetPreset={() =>
+                    handleSelectPreset(scene.presetId === 'custom' ? 'prism-rainbow' : scene.presetId)
+                  }
                 />
               )}
             </div>
@@ -384,12 +414,7 @@ export function App() {
         )}
       </div>
 
-      <MethodModal
-        open={methodOpen}
-        stats={stats}
-        webgpuError={webgpuError}
-        onClose={() => setMethodOpen(false)}
-      />
+      <MethodModal open={methodOpen} stats={stats} webgpuError={webgpuError} onClose={() => setMethodOpen(false)} />
     </div>
   );
 }

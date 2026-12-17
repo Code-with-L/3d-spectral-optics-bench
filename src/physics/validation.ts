@@ -1,13 +1,6 @@
 import { runClosedCavityEnergyTest, traceDeterministicRay } from './cpuTracer';
 import { fresnelDielectric, fresnelThinFilm } from './fresnel';
-import {
-  GLASS_BY_ID,
-  MGF2_INDEX,
-  MGF2_QW_550_NM,
-  abbeNumberVd,
-  glassIndexOfRefraction,
-  sellmeierN,
-} from './materials';
+import { GLASS_BY_ID, MGF2_INDEX, MGF2_QW_550_NM, abbeNumberVd, glassIndexOfRefraction, sellmeierN } from './materials';
 import { RAD2DEG, dot3 } from './math3d';
 import { createPart } from './presets';
 import type { GlassId, OpticalPart, ValidationRow } from './types';
@@ -22,7 +15,10 @@ export interface GpuParityResult {
 }
 
 /** Measure 60-degree prism minimum deviation by actual 3D CPU ray tracing (never the shortcut formula). */
-export function measurePrismMinDeviationDeg(glass: GlassId, lambdaNm: number): {
+export function measurePrismMinDeviationDeg(
+  glass: GlassId,
+  lambdaNm: number,
+): {
   measuredDeg: number;
   expectedDeg: number;
 } {
@@ -55,12 +51,11 @@ export function measurePrismMinDeviationDeg(glass: GlassId, lambdaNm: number): {
   const midLocalZ = -(size * Math.sqrt(3)) / 12;
   const midWorldZ = -midLocalX * Math.sin(yawRad) + midLocalZ * Math.cos(yawRad);
 
-  const res = traceDeterministicRay(
-    { origin: [-150, 0, midWorldZ], dir: [1, 0, 0] },
-    [prism],
-    lambdaNm,
-    { maxDepth: 8, includeBench: false, branchReflections: false }
-  );
+  const res = traceDeterministicRay({ origin: [-150, 0, midWorldZ], dir: [1, 0, 0] }, [prism], lambdaNm, {
+    maxDepth: 8,
+    includeBench: false,
+    branchReflections: false,
+  });
   const cosDev = Math.max(-1, Math.min(1, dot3([1, 0, 0], res.exitDir)));
   return { measuredDeg: Math.acos(cosDev) * RAD2DEG, expectedDeg };
 }
@@ -87,17 +82,16 @@ export function measureThinPcxFocusMm(lambdaNm: number): { measuredMm: number; e
     absorptionScale: 0,
   });
 
-  const res = traceDeterministicRay(
-    { origin: [-50, yParax, 0], dir: [1, 0, 0] },
-    [lens],
-    lambdaNm,
-    { maxDepth: 8, includeBench: false, branchReflections: false }
-  );
+  const res = traceDeterministicRay({ origin: [-50, yParax, 0], dir: [1, 0, 0] }, [lens], lambdaNm, {
+    maxDepth: 8,
+    includeBench: false,
+    branchReflections: false,
+  });
   // Find X intercept where ray crosses y = 0, measured from front vertex (principal plane H2 = tc/2 - tc/n ≈ -0.008)
   const tCross = -res.exitOrigin[1] / res.exitDir[1];
   const xCross = res.exitOrigin[0] + res.exitDir[0] * tCross;
   // Principal plane H2 for curved-first PCX lens lies near the curved vertex x = -tc/2
-  const measuredMm = xCross - (-tc * 0.5);
+  const measuredMm = xCross - -tc * 0.5;
   return { measuredMm, expectedMm };
 }
 
@@ -121,12 +115,11 @@ export function measureConcaveMirrorFocus(): {
   });
 
   const traceAt = (y: number) => {
-    const res = traceDeterministicRay(
-      { origin: [-250, y, 0], dir: [1, 0, 0] },
-      [mirror],
-      550,
-      { maxDepth: 4, includeBench: false, branchReflections: false }
-    );
+    const res = traceDeterministicRay({ origin: [-250, y, 0], dir: [1, 0, 0] }, [mirror], 550, {
+      maxDepth: 4,
+      includeBench: false,
+      branchReflections: false,
+    });
     const tCross = -res.exitOrigin[1] / res.exitDir[1];
     const xCross = res.exitOrigin[0] + res.exitDir[0] * tCross;
     return -xCross; // distance in front of vertex x = 0
@@ -182,12 +175,11 @@ export function buildGpuParityScene(): { parts: OpticalPart[]; expectedCpuU: num
       height: 80,
     }),
   ];
-  const res = traceDeterministicRay(
-    { origin: [50.1, 65, 0], dir: [1, 0, 0] },
-    parts,
-    532.0,
-    { maxDepth: 8, includeBench: false, branchReflections: false }
-  );
+  const res = traceDeterministicRay({ origin: [50.1, 65, 0], dir: [1, 0, 0] }, parts, 532.0, {
+    maxDepth: 8,
+    includeBench: false,
+    branchReflections: false,
+  });
   return { parts, expectedCpuU: res.hitScreen ? res.screenUv[0] : 0.5 };
 }
 
@@ -376,7 +368,9 @@ export function runValidationSuite(gpuParity?: GpuParityResult): ValidationRow[]
       error: '—',
       tolerance: '±1.50 mm',
       status: 'unverified',
-      note: gpuParity?.note ?? 'Click "Run GPU Check" on a WebGPU/WebGL2 browser to compare live GPU photon centroid against CPU reference.',
+      note:
+        gpuParity?.note ??
+        'Click "Run GPU Check" on a WebGPU/WebGL2 browser to compare live GPU photon centroid against CPU reference.',
     });
   }
 

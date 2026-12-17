@@ -73,7 +73,8 @@ export const PartInspector: React.FC<PartInspectorProps> = ({
       <div className="p-4 text-center space-y-2 mt-10">
         <p className="text-xs text-slate-300 font-medium">No optical element selected</p>
         <p className="text-[11px] text-slate-500 leading-relaxed">
-          Click any part in the 3D bench or on the bottom millimeter rail track to inspect and edit its pose, glass, or thin-film coating.
+          Click any part in the 3D bench or on the bottom millimeter rail track to inspect and edit its pose, glass, or
+          thin-film coating.
         </p>
       </div>
     );
@@ -105,7 +106,7 @@ export const PartInspector: React.FC<PartInspectorProps> = ({
 
   const snapMinDev = () => {
     const nd = sellmeierN(GLASS_BY_ID[part.glass], 587.5618);
-    const halfA = (part.apexAngle * 0.5) * DEG2RAD;
+    const halfA = part.apexAngle * 0.5 * DEG2RAD;
     const s = nd * Math.sin(halfA);
     if (s >= 0.999) return;
     const iMinDeg = Math.asin(s) * RAD2DEG;
@@ -157,7 +158,9 @@ export const PartInspector: React.FC<PartInspectorProps> = ({
                 key={s}
                 onClick={() => onChangeSnap(s)}
                 className={`px-1.5 py-0.5 rounded font-mono-num cursor-pointer ${
-                  snapMm === s ? 'bg-sky-500/25 text-sky-200 border border-sky-400/40' : 'text-slate-400 hover:text-slate-200'
+                  snapMm === s
+                    ? 'bg-sky-500/25 text-sky-200 border border-sky-400/40'
+                    : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 {s === 0 ? 'Off' : `${s}mm`}
@@ -180,11 +183,51 @@ export const PartInspector: React.FC<PartInspectorProps> = ({
             </button>
           )}
         </div>
-        <NumRow label="Rail X" unit="mm" value={part.x} min={-40} max={620} step={stepPos} onChange={(x, c) => update({ x }, c)} />
-        <NumRow label="Lateral Z" unit="mm" value={part.z} min={-220} max={220} step={stepPos} onChange={(z, c) => update({ z }, c)} />
-        <NumRow label="Height Y" unit="mm" value={part.y} min={12} max={180} step={stepPos} onChange={(y, c) => update({ y }, c)} />
-        <NumRow label="Yaw" unit="deg" value={part.yaw} min={-180} max={360} step={0.1} onChange={(yaw, c) => update({ yaw }, c)} />
-        <NumRow label="Tilt" unit="deg" value={part.tilt} min={-90} max={90} step={0.5} onChange={(tilt, c) => update({ tilt }, c)} />
+        <NumRow
+          label="Rail X"
+          unit="mm"
+          value={part.x}
+          min={-40}
+          max={620}
+          step={stepPos}
+          onChange={(x, c) => update({ x }, c)}
+        />
+        <NumRow
+          label="Lateral Z"
+          unit="mm"
+          value={part.z}
+          min={-220}
+          max={220}
+          step={stepPos}
+          onChange={(z, c) => update({ z }, c)}
+        />
+        <NumRow
+          label="Height Y"
+          unit="mm"
+          value={part.y}
+          min={12}
+          max={180}
+          step={stepPos}
+          onChange={(y, c) => update({ y }, c)}
+        />
+        <NumRow
+          label="Yaw"
+          unit="deg"
+          value={part.yaw}
+          min={-180}
+          max={360}
+          step={0.1}
+          onChange={(yaw, c) => update({ yaw }, c)}
+        />
+        <NumRow
+          label="Tilt"
+          unit="deg"
+          value={part.tilt}
+          min={-90}
+          max={90}
+          step={0.5}
+          onChange={(tilt, c) => update({ tilt }, c)}
+        />
 
         {part.kind === 'equilateral-prism' && (
           <button
@@ -215,7 +258,15 @@ export const PartInspector: React.FC<PartInspectorProps> = ({
               ))}
             </select>
           </div>
-          <NumRow label="Radiant Power" unit="W" value={part.power} min={0.1} max={300} step={0.5} onChange={(power, c) => update({ power }, c)} />
+          <NumRow
+            label="Radiant Power"
+            unit="W"
+            value={part.power}
+            min={0.1}
+            max={300}
+            step={0.5}
+            onChange={(power, c) => update({ power }, c)}
+          />
           {part.kind === 'collimated-source' ? (
             <>
               <div className="flex items-center justify-between text-[11px]">
@@ -234,13 +285,45 @@ export const PartInspector: React.FC<PartInspectorProps> = ({
                   ))}
                 </div>
               </div>
-              <NumRow label="Beam Width" unit="mm" value={part.beamWidth} min={0.5} max={90} step={0.5} onChange={(beamWidth, c) => update({ beamWidth }, c)} />
-              <NumRow label="Beam Height" unit="mm" value={part.beamHeight} min={0.5} max={90} step={0.5} onChange={(beamHeight, c) => update({ beamHeight }, c)} />
-              <NumRow label="Divergence ½∠" unit="deg" value={part.halfAngle} min={0} max={15} step={0.05} onChange={(halfAngle, c) => update({ halfAngle }, c)} />
+              <NumRow
+                label="Beam Width"
+                unit="mm"
+                value={part.beamWidth}
+                min={0.5}
+                max={90}
+                step={0.5}
+                onChange={(beamWidth, c) => update({ beamWidth }, c)}
+              />
+              <NumRow
+                label="Beam Height"
+                unit="mm"
+                value={part.beamHeight}
+                min={0.5}
+                max={90}
+                step={0.5}
+                onChange={(beamHeight, c) => update({ beamHeight }, c)}
+              />
+              <NumRow
+                label="Divergence ½∠"
+                unit="deg"
+                value={part.halfAngle}
+                min={0}
+                max={15}
+                step={0.05}
+                onChange={(halfAngle, c) => update({ halfAngle }, c)}
+              />
             </>
           ) : (
             <>
-              <NumRow label="Cone Half-Angle" unit="deg" value={part.halfAngle} min={1} max={85} step={0.5} onChange={(halfAngle, c) => update({ halfAngle }, c)} />
+              <NumRow
+                label="Cone Half-Angle"
+                unit="deg"
+                value={part.halfAngle}
+                min={1}
+                max={85}
+                step={0.5}
+                onChange={(halfAngle, c) => update({ halfAngle }, c)}
+              />
               <label className="flex items-center justify-between text-[11px] text-slate-300 cursor-pointer pt-0.5">
                 <span>MIS toward first element</span>
                 <input
@@ -259,17 +342,57 @@ export const PartInspector: React.FC<PartInspectorProps> = ({
       {part.kind === 'slit' && (
         <section className="space-y-2.5 pt-2 border-t border-slate-700/35">
           <h3 className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Slit Geometry</h3>
-          <NumRow label="Slit Width" unit="mm" value={part.slitWidth} min={0.2} max={30} step={0.2} onChange={(slitWidth, c) => update({ slitWidth }, c)} />
-          <NumRow label="Slit Height" unit="mm" value={part.slitHeight} min={2} max={70} step={1} onChange={(slitHeight, c) => update({ slitHeight }, c)} />
-          <NumRow label="Plate Size" unit="mm" value={part.outerSize} min={30} max={120} step={2} onChange={(outerSize, c) => update({ outerSize }, c)} />
+          <NumRow
+            label="Slit Width"
+            unit="mm"
+            value={part.slitWidth}
+            min={0.2}
+            max={30}
+            step={0.2}
+            onChange={(slitWidth, c) => update({ slitWidth }, c)}
+          />
+          <NumRow
+            label="Slit Height"
+            unit="mm"
+            value={part.slitHeight}
+            min={2}
+            max={70}
+            step={1}
+            onChange={(slitHeight, c) => update({ slitHeight }, c)}
+          />
+          <NumRow
+            label="Plate Size"
+            unit="mm"
+            value={part.outerSize}
+            min={30}
+            max={120}
+            step={2}
+            onChange={(outerSize, c) => update({ outerSize }, c)}
+          />
         </section>
       )}
 
       {part.kind === 'aperture-stop' && (
         <section className="space-y-2.5 pt-2 border-t border-slate-700/35">
           <h3 className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Iris Aperture</h3>
-          <NumRow label="Open Diameter" unit="mm" value={part.diameter} min={1} max={part.outerSize - 4} step={0.5} onChange={(diameter, c) => update({ diameter }, c)} />
-          <NumRow label="Outer Diameter" unit="mm" value={part.outerSize} min={24} max={120} step={2} onChange={(outerSize, c) => update({ outerSize }, c)} />
+          <NumRow
+            label="Open Diameter"
+            unit="mm"
+            value={part.diameter}
+            min={1}
+            max={part.outerSize - 4}
+            step={0.5}
+            onChange={(diameter, c) => update({ diameter }, c)}
+          />
+          <NumRow
+            label="Outer Diameter"
+            unit="mm"
+            value={part.outerSize}
+            min={24}
+            max={120}
+            step={2}
+            onChange={(outerSize, c) => update({ outerSize }, c)}
+          />
         </section>
       )}
 
@@ -277,10 +400,34 @@ export const PartInspector: React.FC<PartInspectorProps> = ({
       {isPrism && (
         <section className="space-y-2.5 pt-2 border-t border-slate-700/35">
           <h3 className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Prism Geometry</h3>
-          <NumRow label={part.kind === 'equilateral-prism' ? 'Side Length' : 'Leg Length'} unit="mm" value={part.size} min={16} max={110} step={1} onChange={(size, c) => update({ size }, c)} />
-          <NumRow label="Height" unit="mm" value={part.height} min={16} max={110} step={1} onChange={(height, c) => update({ height }, c)} />
+          <NumRow
+            label={part.kind === 'equilateral-prism' ? 'Side Length' : 'Leg Length'}
+            unit="mm"
+            value={part.size}
+            min={16}
+            max={110}
+            step={1}
+            onChange={(size, c) => update({ size }, c)}
+          />
+          <NumRow
+            label="Height"
+            unit="mm"
+            value={part.height}
+            min={16}
+            max={110}
+            step={1}
+            onChange={(height, c) => update({ height }, c)}
+          />
           {part.kind === 'equilateral-prism' && (
-            <NumRow label="Apex Angle" unit="deg" value={part.apexAngle} min={30} max={75} step={0.5} onChange={(apexAngle, c) => update({ apexAngle }, c)} />
+            <NumRow
+              label="Apex Angle"
+              unit="deg"
+              value={part.apexAngle}
+              min={30}
+              max={75}
+              step={0.5}
+              onChange={(apexAngle, c) => update({ apexAngle }, c)}
+            />
           )}
         </section>
       )}
@@ -290,14 +437,44 @@ export const PartInspector: React.FC<PartInspectorProps> = ({
         <section className="space-y-2.5 pt-2 border-t border-slate-700/35">
           <div className="flex items-center justify-between">
             <h3 className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Lens CSG (0 = flat)</h3>
-            {lensFocalInfo && (
-              <span className="text-[10px] font-mono-num text-sky-300">f_d = {lensFocalInfo}</span>
-            )}
+            {lensFocalInfo && <span className="text-[10px] font-mono-num text-sky-300">f_d = {lensFocalInfo}</span>}
           </div>
-          <NumRow label="Front Radius R1" unit="mm" value={part.r1} min={-400} max={400} step={1} onChange={(r1, c) => update({ r1 }, c)} />
-          <NumRow label="Back Radius R2" unit="mm" value={part.r2} min={-400} max={400} step={1} onChange={(r2, c) => update({ r2 }, c)} />
-          <NumRow label="Center Thickness" unit="mm" value={part.thickness} min={0.5} max={40} step={0.2} onChange={(thickness, c) => update({ thickness }, c)} />
-          <NumRow label="Diameter" unit="mm" value={part.diameter} min={8} max={100} step={1} onChange={(diameter, c) => update({ diameter }, c)} />
+          <NumRow
+            label="Front Radius R1"
+            unit="mm"
+            value={part.r1}
+            min={-400}
+            max={400}
+            step={1}
+            onChange={(r1, c) => update({ r1 }, c)}
+          />
+          <NumRow
+            label="Back Radius R2"
+            unit="mm"
+            value={part.r2}
+            min={-400}
+            max={400}
+            step={1}
+            onChange={(r2, c) => update({ r2 }, c)}
+          />
+          <NumRow
+            label="Center Thickness"
+            unit="mm"
+            value={part.thickness}
+            min={0.5}
+            max={40}
+            step={0.2}
+            onChange={(thickness, c) => update({ thickness }, c)}
+          />
+          <NumRow
+            label="Diameter"
+            unit="mm"
+            value={part.diameter}
+            min={8}
+            max={100}
+            step={1}
+            onChange={(diameter, c) => update({ diameter }, c)}
+          />
         </section>
       )}
 
@@ -307,7 +484,15 @@ export const PartInspector: React.FC<PartInspectorProps> = ({
             <h3 className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Ball Lens</h3>
             {lensFocalInfo && <span className="text-[10px] font-mono-num text-sky-300">{lensFocalInfo}</span>}
           </div>
-          <NumRow label="Diameter" unit="mm" value={part.diameter} min={6} max={90} step={1} onChange={(diameter, c) => update({ diameter }, c)} />
+          <NumRow
+            label="Diameter"
+            unit="mm"
+            value={part.diameter}
+            min={6}
+            max={90}
+            step={1}
+            onChange={(diameter, c) => update({ diameter }, c)}
+          />
         </section>
       )}
 
@@ -317,7 +502,9 @@ export const PartInspector: React.FC<PartInspectorProps> = ({
           <div className="flex items-center justify-between">
             <h3 className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Mirror</h3>
             {part.kind === 'concave-mirror' && (
-              <span className="text-[10px] font-mono-num text-sky-300">f = {(Math.abs(part.r1) / 2).toFixed(1)} mm</span>
+              <span className="text-[10px] font-mono-num text-sky-300">
+                f = {(Math.abs(part.r1) / 2).toFixed(1)} mm
+              </span>
             )}
           </div>
           <div className="space-y-1">
@@ -336,9 +523,25 @@ export const PartInspector: React.FC<PartInspectorProps> = ({
             <p className="text-[9.5px] text-slate-500">{METAL_INFO[part.metal].source}</p>
           </div>
           {part.kind === 'concave-mirror' && (
-            <NumRow label="Radius R" unit="mm" value={Math.abs(part.r1)} min={30} max={600} step={2} onChange={(r1, c) => update({ r1 }, c)} />
+            <NumRow
+              label="Radius R"
+              unit="mm"
+              value={Math.abs(part.r1)}
+              min={30}
+              max={600}
+              step={2}
+              onChange={(r1, c) => update({ r1 }, c)}
+            />
           )}
-          <NumRow label="Diameter" unit="mm" value={part.diameter} min={12} max={140} step={2} onChange={(diameter, c) => update({ diameter }, c)} />
+          <NumRow
+            label="Diameter"
+            unit="mm"
+            value={part.diameter}
+            min={12}
+            max={140}
+            step={2}
+            onChange={(diameter, c) => update({ diameter }, c)}
+          />
         </section>
       )}
 
@@ -346,10 +549,42 @@ export const PartInspector: React.FC<PartInspectorProps> = ({
       {part.kind === 'soap-film' && (
         <section className="space-y-2.5 pt-2 border-t border-slate-700/35">
           <h3 className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Thin Soap Film (Airy)</h3>
-          <NumRow label="Ring Diameter" unit="mm" value={part.diameter} min={16} max={120} step={2} onChange={(diameter, c) => update({ diameter }, c)} />
-          <NumRow label="Center Thickness" unit="nm" value={part.coating.thicknessNm} min={100} max={1500} step={5} onChange={(thicknessNm, c) => updateCoating({ thicknessNm }, c)} />
-          <NumRow label="Vertical Gradient" unit="nm" value={part.coating.gradientNm ?? 0} min={0} max={1000} step={10} onChange={(gradientNm, c) => updateCoating({ gradientNm }, c)} />
-          <NumRow label="Film Index n" unit="" value={part.coating.index} min={1.15} max={2.2} step={0.005} onChange={(index, c) => updateCoating({ index }, c)} />
+          <NumRow
+            label="Ring Diameter"
+            unit="mm"
+            value={part.diameter}
+            min={16}
+            max={120}
+            step={2}
+            onChange={(diameter, c) => update({ diameter }, c)}
+          />
+          <NumRow
+            label="Center Thickness"
+            unit="nm"
+            value={part.coating.thicknessNm}
+            min={100}
+            max={1500}
+            step={5}
+            onChange={(thicknessNm, c) => updateCoating({ thicknessNm }, c)}
+          />
+          <NumRow
+            label="Vertical Gradient"
+            unit="nm"
+            value={part.coating.gradientNm ?? 0}
+            min={0}
+            max={1000}
+            step={10}
+            onChange={(gradientNm, c) => updateCoating({ gradientNm }, c)}
+          />
+          <NumRow
+            label="Film Index n"
+            unit=""
+            value={part.coating.index}
+            min={1.15}
+            max={2.2}
+            step={0.005}
+            onChange={(index, c) => updateCoating({ index }, c)}
+          />
         </section>
       )}
 
@@ -357,8 +592,24 @@ export const PartInspector: React.FC<PartInspectorProps> = ({
       {part.kind === 'screen' && (
         <section className="space-y-2.5 pt-2 border-t border-slate-700/35">
           <h3 className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Measurement Screen</h3>
-          <NumRow label="Width" unit="mm" value={part.width} min={30} max={320} step={2} onChange={(width, c) => update({ width }, c)} />
-          <NumRow label="Height" unit="mm" value={part.height} min={30} max={240} step={2} onChange={(height, c) => update({ height }, c)} />
+          <NumRow
+            label="Width"
+            unit="mm"
+            value={part.width}
+            min={30}
+            max={320}
+            step={2}
+            onChange={(width, c) => update({ width }, c)}
+          />
+          <NumRow
+            label="Height"
+            unit="mm"
+            value={part.height}
+            min={30}
+            max={240}
+            step={2}
+            onChange={(height, c) => update({ height }, c)}
+          />
           <div className="flex gap-1.5 pt-1">
             <button
               onClick={() => update({ tilt: 0 }, true)}
@@ -379,7 +630,9 @@ export const PartInspector: React.FC<PartInspectorProps> = ({
       {/* Glass material & coating */}
       {isGlass && (
         <section className="space-y-2.5 pt-2 border-t border-slate-700/35">
-          <h3 className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Optical Glass (Sellmeier)</h3>
+          <h3 className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            Optical Glass (Sellmeier)
+          </h3>
           <select
             value={part.glass}
             onChange={(e) => update({ glass: e.target.value as GlassId }, true)}
@@ -411,7 +664,9 @@ export const PartInspector: React.FC<PartInspectorProps> = ({
       {/* Thin-film coating (for glass & mirrors) */}
       {(isGlass || isMirror) && (
         <section className="space-y-2.5 pt-2 border-t border-slate-700/35">
-          <h3 className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Thin-Film Coating (Airy)</h3>
+          <h3 className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            Thin-Film Coating (Airy)
+          </h3>
           <select
             value={part.coating.type}
             onChange={(e) => {
@@ -421,14 +676,36 @@ export const PartInspector: React.FC<PartInspectorProps> = ({
             }}
             className="w-full h-7 px-2 rounded-md bg-slate-950/80 border border-slate-700/60 text-xs text-slate-100 focus:outline-none focus:border-sky-400"
           >
-            <option value="none" className="bg-[#0b0f17]">Uncoated (Bare)</option>
-            <option value="mgf2-550" className="bg-[#0b0f17]">MgF₂ λ/4 @ 550 nm (n = 1.38)</option>
-            <option value="custom-film" className="bg-[#0b0f17]">Custom Single-Layer Film</option>
+            <option value="none" className="bg-[#0b0f17]">
+              Uncoated (Bare)
+            </option>
+            <option value="mgf2-550" className="bg-[#0b0f17]">
+              MgF₂ λ/4 @ 550 nm (n = 1.38)
+            </option>
+            <option value="custom-film" className="bg-[#0b0f17]">
+              Custom Single-Layer Film
+            </option>
           </select>
           {part.coating.type === 'custom-film' && (
             <>
-              <NumRow label="Thickness" unit="nm" value={part.coating.thicknessNm} min={10} max={1500} step={5} onChange={(thicknessNm, c) => updateCoating({ thicknessNm }, c)} />
-              <NumRow label="Film Index n" unit="" value={part.coating.index} min={1.1} max={2.5} step={0.01} onChange={(index, c) => updateCoating({ index }, c)} />
+              <NumRow
+                label="Thickness"
+                unit="nm"
+                value={part.coating.thicknessNm}
+                min={10}
+                max={1500}
+                step={5}
+                onChange={(thicknessNm, c) => updateCoating({ thicknessNm }, c)}
+              />
+              <NumRow
+                label="Film Index n"
+                unit=""
+                value={part.coating.index}
+                min={1.1}
+                max={2.5}
+                step={0.01}
+                onChange={(index, c) => updateCoating({ index }, c)}
+              />
             </>
           )}
         </section>

@@ -1,13 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, FileSpreadsheet, RefreshCw } from 'lucide-react';
 import type { RenderEngine } from '../gpu/engineInterface';
-import {
-  LAMBDA_MIN,
-  LAMBDA_SPAN,
-  infernoColormap,
-  wavelengthToCss,
-  xyzToDisplaySrgb,
-} from '../physics/color';
+import { LAMBDA_MIN, LAMBDA_SPAN, infernoColormap, wavelengthToCss, xyzToDisplaySrgb } from '../physics/color';
 import { clamp } from '../physics/math3d';
 import type { OpticalPart, RenderSettings, ScreenBufferData } from '../physics/types';
 
@@ -39,9 +33,17 @@ export const ScreenInspector: React.FC<ScreenInspectorProps> = ({ engine, parts,
 
   useEffect(() => {
     if (!active || !engine || !currentScreen) return;
-    void refresh();
-    const id = window.setInterval(() => void refresh(), 550);
-    return () => window.clearInterval(id);
+    let cancelled = false;
+    const tick = async () => {
+      const d = await engine.readScreenData(safeSlot, currentScreen);
+      if (!cancelled && d) setData(d);
+    };
+    void tick();
+    const id = window.setInterval(() => void tick(), 550);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, engine, safeSlot, currentScreen?.id]);
 
@@ -81,7 +83,10 @@ export const ScreenInspector: React.FC<ScreenInspectorProps> = ({ engine, parts,
           let t = Y / maxIrr;
           if (logScale) t = Math.log10(Y * 1000 + 1) / Math.max(1e-6, logMax);
           const [r, g, b] = infernoColormap(t);
-          out[di] = r; out[di + 1] = g; out[di + 2] = b; out[di + 3] = 255;
+          out[di] = r;
+          out[di + 1] = g;
+          out[di + 2] = b;
+          out[di + 3] = 255;
         } else {
           const [r, g, b] = xyzToDisplaySrgb(X, Y, Z, ev, settings.gamutMap, settings.toneMap);
           out[di] = Math.round(r * 255);
@@ -100,17 +105,24 @@ export const ScreenInspector: React.FC<ScreenInspectorProps> = ({ engine, parts,
     const px = clamp(Math.floor(cursor.u * data.width), 0, data.width - 1);
     const py = clamp(Math.floor(cursor.v * data.height), 0, data.height - 1);
     // Average 3x3 around cursor for cleaner chromaticity readout
-    let sX = 0, sY = 0, sZ = 0, cnt = 0;
+    let sX = 0,
+      sY = 0,
+      sZ = 0,
+      cnt = 0;
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
         const xx = clamp(px + dx, 0, data.width - 1);
         const yy = clamp(py + dy, 0, data.height - 1);
         const idx = (yy * data.width + xx) * 4;
-        sX += data.xyz[idx]; sY += data.xyz[idx + 1]; sZ += data.xyz[idx + 2];
+        sX += data.xyz[idx];
+        sY += data.xyz[idx + 1];
+        sZ += data.xyz[idx + 2];
         cnt++;
       }
     }
-    sX /= cnt; sY /= cnt; sZ /= cnt;
+    sX /= cnt;
+    sY /= cnt;
+    sZ /= cnt;
     const sum = sX + sY + sZ;
     const cx = sum > 1e-9 ? sX / sum : 0;
     const cy = sum > 1e-9 ? sY / sum : 0;
@@ -122,7 +134,10 @@ export const ScreenInspector: React.FC<ScreenInspectorProps> = ({ engine, parts,
     for (let x = 0; x < data.width; x++) {
       const val = data.xyz[(py * data.width + x) * 4 + 1];
       profile[x] = val;
-      if (val > profMax) { profMax = val; peakX = x; }
+      if (val > profMax) {
+        profMax = val;
+        peakX = x;
+      }
     }
 
     // Local 3x3 cell spectrum around cursor (64 bins)
@@ -141,7 +156,10 @@ export const ScreenInspector: React.FC<ScreenInspectorProps> = ({ engine, parts,
     }
     for (let b = 0; b < data.specBins; b++) {
       bins[b] /= 9;
-      if (bins[b] > specMax) { specMax = bins[b]; peakBin = b; }
+      if (bins[b] > specMax) {
+        specMax = bins[b];
+        peakBin = b;
+      }
     }
     const peakWl = LAMBDA_MIN + ((peakBin + 0.5) / data.specBins) * LAMBDA_SPAN;
     const uMm = (cursor.u - 0.5) * data.physicalWidthMm;
@@ -201,7 +219,9 @@ export const ScreenInspector: React.FC<ScreenInspectorProps> = ({ engine, parts,
     return (
       <div className="p-4 text-center mt-10 space-y-2">
         <p className="text-xs text-slate-300 font-medium">No measurement screen in scene</p>
-        <p className="text-[11px] text-slate-500">Add a Measurement Screen from the bottom rail bar to inspect irradiance profiles and spectra.</p>
+        <p className="text-[11px] text-slate-500">
+          Add a Measurement Screen from the bottom rail bar to inspect irradiance profiles and spectra.
+        </p>
       </div>
     );
   }
@@ -265,7 +285,12 @@ export const ScreenInspector: React.FC<ScreenInspectorProps> = ({ engine, parts,
         </div>
         {falseColor ? (
           <label className="flex items-center gap-1.5 text-slate-300 cursor-pointer">
-            <input type="checkbox" checked={logScale} onChange={(e) => setLogScale(e.target.checked)} className="accent-sky-400" />
+            <input
+              type="checkbox"
+              checked={logScale}
+              onChange={(e) => setLogScale(e.target.checked)}
+              className="accent-sky-400"
+            />
             <span>Log scale</span>
           </label>
         ) : (
@@ -280,7 +305,9 @@ export const ScreenInspector: React.FC<ScreenInspectorProps> = ({ engine, parts,
               value={expOffset}
               onChange={(e) => setExpOffset(parseFloat(e.target.value))}
             />
-            <span className="text-slate-300 font-mono-num w-6 text-right">{expOffset > 0 ? `+${expOffset}` : expOffset}</span>
+            <span className="text-slate-300 font-mono-num w-6 text-right">
+              {expOffset > 0 ? `+${expOffset}` : expOffset}
+            </span>
           </div>
         )}
       </div>
@@ -330,7 +357,9 @@ export const ScreenInspector: React.FC<ScreenInspectorProps> = ({ engine, parts,
         <div className="grid grid-cols-2 gap-1.5 text-[10px] font-mono-num bg-slate-950/60 rounded-lg p-2 border border-slate-800/80">
           <div>
             <span className="text-slate-500">pos </span>
-            <span className="text-slate-200">{analysis.uMm.toFixed(1)}, {analysis.vMm.toFixed(1)} mm</span>
+            <span className="text-slate-200">
+              {analysis.uMm.toFixed(1)}, {analysis.vMm.toFixed(1)} mm
+            </span>
           </div>
           <div>
             <span className="text-slate-500">λ_pk </span>
@@ -358,7 +387,14 @@ export const ScreenInspector: React.FC<ScreenInspectorProps> = ({ engine, parts,
         <div className="rounded-lg bg-slate-950/75 border border-slate-800/80 p-1.5">
           <svg viewBox="0 0 280 68" className="w-full h-16 overflow-visible">
             <line x1={0} y1={62} x2={280} y2={62} stroke="rgba(148,163,184,0.2)" />
-            <line x1={cursor.u * 280} y1={2} x2={cursor.u * 280} y2={62} stroke="rgba(56,189,248,0.45)" strokeDasharray="2 2" />
+            <line
+              x1={cursor.u * 280}
+              y1={2}
+              x2={cursor.u * 280}
+              y2={62}
+              stroke="rgba(56,189,248,0.45)"
+              strokeDasharray="2 2"
+            />
             {profPath && <path d={profPath} fill="none" stroke="#38bdf8" strokeWidth={1.5} />}
           </svg>
         </div>
@@ -390,7 +426,11 @@ export const ScreenInspector: React.FC<ScreenInspectorProps> = ({ engine, parts,
             <line x1={0} y1={58} x2={256} y2={58} stroke="rgba(148,163,184,0.2)" />
           </svg>
           <div className="flex justify-between text-[8.5px] font-mono-num text-slate-500 px-0.5">
-            <span>380</span><span>480</span><span>580</span><span>680</span><span>780 nm</span>
+            <span>380</span>
+            <span>480</span>
+            <span>580</span>
+            <span>680</span>
+            <span>780 nm</span>
           </div>
         </div>
       </div>

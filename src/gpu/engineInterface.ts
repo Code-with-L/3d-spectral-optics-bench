@@ -1,10 +1,4 @@
-import type {
-  BackendKind,
-  EngineStats,
-  OpticalPart,
-  SceneState,
-  ScreenBufferData,
-} from '../physics/types';
+import type { BackendKind, EngineStats, OpticalPart, SceneState, ScreenBufferData } from '../physics/types';
 import type { GpuParityResult } from '../physics/validation';
 
 export const MAX_PARTS = 24;

@@ -12,14 +12,7 @@ import {
 import type { OpticalPart, Ray, Vec3 } from './types';
 
 export type SurfaceKind =
-  | 'dielectric'
-  | 'mirror'
-  | 'soap-film'
-  | 'screen'
-  | 'bench'
-  | 'absorber'
-  | 'emitter'
-  | 'rail-metal';
+  'dielectric' | 'mirror' | 'soap-film' | 'screen' | 'bench' | 'absorber' | 'emitter' | 'rail-metal';
 
 export interface HitInfo {
   t: number;
@@ -72,7 +65,7 @@ function intersectBoxLocal(
   bMin: Vec3,
   bMax: Vec3,
   tMin: number,
-  tMax: number
+  tMax: number,
 ): { t: number; normal: Vec3 } | null {
   let t0 = tMin;
   let t1 = tMax;
@@ -94,8 +87,11 @@ function intersectBoxLocal(
     na[axis] = -1;
     nb[axis] = 1;
     if (ta > tb) {
-      const tmp = ta; ta = tb; tb = tmp;
-      na[axis] = 1; nb[axis] = -1;
+      const tmp = ta;
+      ta = tb;
+      tb = tmp;
+      na[axis] = 1;
+      nb[axis] = -1;
     }
     if (ta > t0) {
       t0 = ta;
@@ -118,7 +114,7 @@ function intersectHalfSpaces5(
   rd: Vec3,
   planes: [Vec3, number][],
   tMin: number,
-  tMax: number
+  tMax: number,
 ): { t: number; normal: Vec3; faceIdx: number } | null {
   let tEnter = -1e18;
   let tExit = 1e18;
@@ -164,7 +160,7 @@ function intersectEquilateralPrism(
   height: number,
   apexDeg: number,
   tMin: number,
-  tMax: number
+  tMax: number,
 ): LocalHit | null {
   const halfA = Math.max(10, Math.min(80, apexDeg * 0.5)) * DEG2RAD;
   const ca = Math.cos(halfA);
@@ -175,10 +171,10 @@ function intersectEquilateralPrism(
   const hh = height * 0.5;
   const planes: [Vec3, number][] = [
     [[-ca, 0, -sa], dSide], // left optical face
-    [[ca, 0, -sa], dSide],  // right optical face
-    [[0, 0, 1], dBase],     // base optical face
-    [[0, 1, 0], hh],        // top
-    [[0, -1, 0], hh],       // bottom
+    [[ca, 0, -sa], dSide], // right optical face
+    [[0, 0, 1], dBase], // base optical face
+    [[0, 1, 0], hh], // top
+    [[0, -1, 0], hh], // bottom
   ];
   const hit = intersectHalfSpaces5(ro, rd, planes, tMin, tMax);
   if (!hit) return null;
@@ -199,7 +195,7 @@ function intersectRightAnglePrism(
   size: number,
   height: number,
   tMin: number,
-  tMax: number
+  tMax: number,
 ): LocalHit | null {
   const dLeg = size / 3;
   const dHyp = dLeg * SQRT1_2;
@@ -225,13 +221,7 @@ function intersectRightAnglePrism(
   };
 }
 
-function intersectLensCsg(
-  ro: Vec3,
-  rd: Vec3,
-  part: OpticalPart,
-  tMin: number,
-  tMax: number
-): LocalHit | null {
+function intersectLensCsg(ro: Vec3, rd: Vec3, part: OpticalPart, tMin: number, tMax: number): LocalHit | null {
   const r1 = part.r1;
   const r2 = part.r2;
   const tc = Math.max(0.05, part.thickness);
@@ -379,13 +369,7 @@ function intersectLensCsg(
   };
 }
 
-function intersectBallLens(
-  ro: Vec3,
-  rd: Vec3,
-  diameter: number,
-  tMin: number,
-  tMax: number
-): LocalHit | null {
+function intersectBallLens(ro: Vec3, rd: Vec3, diameter: number, tMin: number, tMax: number): LocalHit | null {
   const r = Math.max(0.5, diameter * 0.5);
   const b = ro[0] * rd[0] + ro[1] * rd[1] + ro[2] * rd[2];
   const c = ro[0] * ro[0] + ro[1] * ro[1] + ro[2] * ro[2] - r * r;
@@ -408,13 +392,7 @@ function intersectBallLens(
   };
 }
 
-function intersectMirror(
-  ro: Vec3,
-  rd: Vec3,
-  part: OpticalPart,
-  tMin: number,
-  tMax: number
-): LocalHit | null {
+function intersectMirror(ro: Vec3, rd: Vec3, part: OpticalPart, tMin: number, tMax: number): LocalHit | null {
   const isConcave = part.kind === 'concave-mirror' && Math.abs(part.r1) > 1e-3;
   const R = isConcave ? Math.abs(part.r1) : 0;
   let rAper = Math.max(1, part.diameter * 0.5);
@@ -535,13 +513,7 @@ function intersectMirror(
   };
 }
 
-function intersectSlit(
-  ro: Vec3,
-  rd: Vec3,
-  part: OpticalPart,
-  tMin: number,
-  tMax: number
-): LocalHit | null {
+function intersectSlit(ro: Vec3, rd: Vec3, part: OpticalPart, tMin: number, tMax: number): LocalHit | null {
   const hw = Math.max(10, part.outerSize * 0.5);
   const hh = hw;
   const sw = Math.max(0.1, part.slitWidth * 0.5);
@@ -553,10 +525,22 @@ function intersectSlit(
   let found = false;
 
   const boxes: [Vec3, Vec3][] = [
-    [[-ht, -hh, -hw], [ht, hh, -sw]], // left blade
-    [[-ht, -hh, sw], [ht, hh, hw]],   // right blade
-    [[-ht, -hh, -sw], [ht, -sh, sw]], // bottom blade
-    [[-ht, sh, -sw], [ht, hh, sw]],   // top blade
+    [
+      [-ht, -hh, -hw],
+      [ht, hh, -sw],
+    ], // left blade
+    [
+      [-ht, -hh, sw],
+      [ht, hh, hw],
+    ], // right blade
+    [
+      [-ht, -hh, -sw],
+      [ht, -sh, sw],
+    ], // bottom blade
+    [
+      [-ht, sh, -sw],
+      [ht, hh, sw],
+    ], // top blade
   ];
   for (const [mn, mx] of boxes) {
     const h = intersectBoxLocal(ro, rd, mn, mx, tMin, bestT);
@@ -570,13 +554,7 @@ function intersectSlit(
   return { t: bestT, normal: bestN, surface: 'absorber', u: 0, v: 0, localYNorm: 0 };
 }
 
-function intersectApertureStop(
-  ro: Vec3,
-  rd: Vec3,
-  part: OpticalPart,
-  tMin: number,
-  tMax: number
-): LocalHit | null {
+function intersectApertureStop(ro: Vec3, rd: Vec3, part: OpticalPart, tMin: number, tMax: number): LocalHit | null {
   const rOut = Math.max(5, part.outerSize * 0.5);
   const rIn = Math.max(0.2, Math.min(rOut - 1, part.diameter * 0.5));
   const ht = 1.5;
@@ -603,7 +581,10 @@ function intersectApertureStop(
   const a = rd[1] * rd[1] + rd[2] * rd[2];
   if (a > 1e-10) {
     const b = ro[1] * rd[1] + ro[2] * rd[2];
-    for (const [rad, sgn] of [[rOut, 1], [rIn, -1]] as [number, number][]) {
+    for (const [rad, sgn] of [
+      [rOut, 1],
+      [rIn, -1],
+    ] as [number, number][]) {
       const c = ro[1] * ro[1] + ro[2] * ro[2] - rad * rad;
       const disc = b * b - a * c;
       if (disc >= 0) {
@@ -628,13 +609,7 @@ function intersectApertureStop(
   return { t: bestT, normal: bestN, surface: 'absorber', u: 0, v: 0, localYNorm: 0 };
 }
 
-function intersectSoapFilm(
-  ro: Vec3,
-  rd: Vec3,
-  part: OpticalPart,
-  tMin: number,
-  tMax: number
-): LocalHit | null {
+function intersectSoapFilm(ro: Vec3, rd: Vec3, part: OpticalPart, tMin: number, tMax: number): LocalHit | null {
   const rIn = Math.max(2, part.diameter * 0.5);
   const rOut = rIn + 3.0;
   let bestT = tMax;
@@ -687,13 +662,7 @@ function intersectSoapFilm(
   };
 }
 
-function intersectScreen(
-  ro: Vec3,
-  rd: Vec3,
-  part: OpticalPart,
-  tMin: number,
-  tMax: number
-): LocalHit | null {
+function intersectScreen(ro: Vec3, rd: Vec3, part: OpticalPart, tMin: number, tMax: number): LocalHit | null {
   const hw = Math.max(10, part.width * 0.5);
   const hh = Math.max(10, part.height * 0.5);
   const bezel = 2.5;
@@ -714,13 +683,7 @@ function intersectScreen(
   return { t: h.t, normal: h.normal, surface: 'rail-metal', u: 0, v: 0, localYNorm: 0 };
 }
 
-function intersectSourceHousing(
-  ro: Vec3,
-  rd: Vec3,
-  part: OpticalPart,
-  tMin: number,
-  tMax: number
-): LocalHit | null {
+function intersectSourceHousing(ro: Vec3, rd: Vec3, part: OpticalPart, tMin: number, tMax: number): LocalHit | null {
   const rOut = Math.max(15, Math.max(part.beamWidth, part.beamHeight) * 0.5 + 7);
   const xBack = -38;
   const xFront = -0.1;
@@ -789,8 +752,8 @@ export function intersectPart(
   ray: Ray,
   part: OpticalPart,
   tMin: number,
-  tMax: number
-): LocalHit & { worldNormal: Vec3 } | null {
+  tMax: number,
+): (LocalHit & { worldNormal: Vec3 }) | null {
   const b = partBasis(part);
   const ro = worldPointToLocal(b, ray.origin);
   const rd = worldDirToLocal(b, ray.dir);
@@ -841,7 +804,7 @@ export function intersectScene(
   parts: OpticalPart[],
   includeBench = true,
   tMin = EPS,
-  tMax = 5000
+  tMax = 5000,
 ): HitInfo | null {
   let bestT = tMax;
   let best: HitInfo | null = null;
@@ -898,7 +861,6 @@ export function intersectScene(
     // Optical rail bar (x in [0, 600], y in [0, 12], z in [-14, 14])
     const rh = intersectBoxLocal(ray.origin, ray.dir, [0, 0, -14], [600, 12, 14], tMin, bestT);
     if (rh && rh.t < bestT) {
-      bestT = rh.t;
       best = {
         t: rh.t,
         point: add3(ray.origin, scale3(ray.dir, rh.t)),

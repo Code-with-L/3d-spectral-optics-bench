@@ -32,8 +32,20 @@ type DragMode =
   | { kind: 'none' }
   | { kind: 'orbit'; startX: number; startY: number; startCam: CameraState; moved: boolean }
   | { kind: 'pan'; startX: number; startY: number; startCam: CameraState }
-  | { kind: 'slide'; partId: string; startClientX: number; startWorldX: number; startWorldZ: number; moveZ: boolean; planeY: number; startHit: [number, number, number] }
+  | {
+      kind: 'slide';
+      partId: string;
+      startClientX: number;
+      startWorldX: number;
+      startWorldZ: number;
+      moveZ: boolean;
+      planeY: number;
+      startHit: [number, number, number];
+    }
   | { kind: 'split' };
+
+// Pure memoization of wavelength → CSS color; safe to share across renders.
+const wlColorCache = new Map<number, string>();
 
 export const Viewport: React.FC<ViewportProps> = ({
   scene,
@@ -61,9 +73,13 @@ export const Viewport: React.FC<ViewportProps> = ({
   const [reloadNonce, setReloadNonce] = useState(0);
   const [hoverPartId, setHoverPartId] = useState<string | null>(null);
   const [dragReadout, setDragReadout] = useState<string | null>(null);
+  const [dragKind, setDragKind] = useState<DragMode['kind']>('none');
 
-  sceneRef.current = scene;
-  selectedRef.current = selectedPartId;
+  // Mirror latest props into refs for use inside engine callbacks (not read during render)
+  useEffect(() => {
+    sceneRef.current = scene;
+    selectedRef.current = selectedPartId;
+  }, [scene, selectedPartId]);
 
   // Create / recreate render engine when backend preference changes
   useEffect(() => {
@@ -185,19 +201,22 @@ export const Viewport: React.FC<ViewportProps> = ({
   const overlayRaysSpec = useMemo(() => {
     if (!scene.settings.showRays) return [];
     return buildOverlayRays(scene.parts, scene.settings.rayDensity, scene.settings.maxDepth, false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene.parts, scene.settings.showRays, scene.settings.rayDensity, scene.settings.maxDepth]);
 
   const overlayRaysRgb = useMemo(() => {
     if (!scene.settings.showRays || !scene.settings.splitRgb) return [];
     return buildOverlayRays(scene.parts, scene.settings.rayDensity, scene.settings.maxDepth, true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scene.parts, scene.settings.showRays, scene.settings.rayDensity, scene.settings.maxDepth, scene.settings.splitRgb]);
+  }, [
+    scene.parts,
+    scene.settings.showRays,
+    scene.settings.rayDensity,
+    scene.settings.maxDepth,
+    scene.settings.splitRgb,
+  ]);
 
   const camFrame = useMemo(() => computeCameraFrame(scene.camera, size.w, size.h), [scene.camera, size.w, size.h]);
 
-  // Pre-cache CSS colors for wavelengths
-  const wlColorCache = useMemo(() => new Map<number, string>(), []);
+  // Pre-cache CSS colors for wavelengths (pure memoization, shared across renders)
   const getWlColor = (wl: number) => {
     const key = Math.round(wl * 10);
     let c = wlColorCache.get(key);
@@ -247,13 +266,25 @@ export const Viewport: React.FC<ViewportProps> = ({
     if (e.button === 1 || (e.button === 0 && e.shiftKey && !pickPartAt(e.clientX, e.clientY))) {
       e.currentTarget.setPointerCapture(e.pointerId);
       setInteractiveRes(true);
-      dragRef.current = { kind: 'pan', startX: e.clientX, startY: e.clientY, startCam: { ...scene.camera, target: [...scene.camera.target] } };
+      dragRef.current = {
+        kind: 'pan',
+        startX: e.clientX,
+        startY: e.clientY,
+        startCam: { ...scene.camera, target: [...scene.camera.target] },
+      };
+      setDragKind('pan');
       return;
     }
     if (e.button === 2) {
       e.currentTarget.setPointerCapture(e.pointerId);
       setInteractiveRes(true);
-      dragRef.current = { kind: 'pan', startX: e.clientX, startY: e.clientY, startCam: { ...scene.camera, target: [...scene.camera.target] } };
+      dragRef.current = {
+        kind: 'pan',
+        startX: e.clientX,
+        startY: e.clientY,
+        startCam: { ...scene.camera, target: [...scene.camera.target] },
+      };
+      setDragKind('pan');
       return;
     }
     if (e.button !== 0) return;
@@ -275,6 +306,7 @@ export const Viewport: React.FC<ViewportProps> = ({
           planeY: picked.y,
           startHit: hitPt,
         };
+        setDragKind('slide');
         return;
       }
     }
@@ -288,6 +320,7 @@ export const Viewport: React.FC<ViewportProps> = ({
       startCam: { ...scene.camera, target: [...scene.camera.target] },
       moved: false,
     };
+    setDragKind('orbit');
   };
 
   const startGizmoSlide = (e: React.PointerEvent, part: OpticalPart, moveZ: boolean) => {
@@ -306,12 +339,14 @@ export const Viewport: React.FC<ViewportProps> = ({
       planeY: part.y,
       startHit: hitPt,
     };
+    setDragKind('slide');
   };
 
   const startSplitDrag = (e: React.PointerEvent) => {
     e.stopPropagation();
     hostRef.current?.setPointerCapture(e.pointerId);
     dragRef.current = { kind: 'split' };
+    setDragKind('split');
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -375,6 +410,7 @@ export const Viewport: React.FC<ViewportProps> = ({
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     const d = dragRef.current;
     dragRef.current = { kind: 'none' };
+    setDragKind('none');
     setDragReadout(null);
     setInteractiveRes(false);
 
@@ -410,12 +446,19 @@ export const Viewport: React.FC<ViewportProps> = ({
 
   const selectedPart = scene.parts.find((p) => p.id === selectedPartId) ?? null;
   const hoveredPart = scene.parts.find((p) => p.id === hoverPartId) ?? null;
-  const selProj = selectedPart ? projectWorldToScreen(camFrame, [selectedPart.x, selectedPart.y, selectedPart.z], size.w, size.h) : null;
-  const selXPlus = selectedPart ? projectWorldToScreen(camFrame, [selectedPart.x + 34, selectedPart.y, selectedPart.z], size.w, size.h) : null;
-  const selZPlus = selectedPart ? projectWorldToScreen(camFrame, [selectedPart.x, selectedPart.y, selectedPart.z + 34], size.w, size.h) : null;
-  const hovProj = hoveredPart && hoveredPart.id !== selectedPartId
-    ? projectWorldToScreen(camFrame, [hoveredPart.x, hoveredPart.y + 42, hoveredPart.z], size.w, size.h)
+  const selProj = selectedPart
+    ? projectWorldToScreen(camFrame, [selectedPart.x, selectedPart.y, selectedPart.z], size.w, size.h)
     : null;
+  const selXPlus = selectedPart
+    ? projectWorldToScreen(camFrame, [selectedPart.x + 34, selectedPart.y, selectedPart.z], size.w, size.h)
+    : null;
+  const selZPlus = selectedPart
+    ? projectWorldToScreen(camFrame, [selectedPart.x, selectedPart.y, selectedPart.z + 34], size.w, size.h)
+    : null;
+  const hovProj =
+    hoveredPart && hoveredPart.id !== selectedPartId
+      ? projectWorldToScreen(camFrame, [hoveredPart.x, hoveredPart.y + 42, hoveredPart.z], size.w, size.h)
+      : null;
 
   const renderRayGroup = (rays: typeof overlayRaysSpec, keyPrefix: string) =>
     rays.map((seg, i) => {
@@ -453,9 +496,9 @@ export const Viewport: React.FC<ViewportProps> = ({
 
   const splitPx = scene.settings.splitPos * size.w;
   const cursorClass =
-    dragRef.current.kind === 'orbit'
+    dragKind === 'orbit'
       ? 'cursor-grabbing'
-      : dragRef.current.kind === 'slide'
+      : dragKind === 'slide'
         ? 'cursor-ew-resize'
         : hoverPartId && hoverPartId === selectedPartId
           ? 'cursor-move'
@@ -529,14 +572,7 @@ export const Viewport: React.FC<ViewportProps> = ({
               stroke="rgba(148, 163, 184, 0.28)"
               strokeWidth={1}
             />
-            <text
-              x={0}
-              y={-6}
-              textAnchor="middle"
-              fontSize={10}
-              fill="#e2e8f0"
-              fontFamily="var(--font-sans)"
-            >
+            <text x={0} y={-6} textAnchor="middle" fontSize={10} fill="#e2e8f0" fontFamily="var(--font-sans)">
               {hoveredPart.name}
             </text>
           </g>
@@ -551,20 +587,56 @@ export const Viewport: React.FC<ViewportProps> = ({
               className="pointer-events-auto cursor-ew-resize"
               onPointerDown={(e) => startGizmoSlide(e, selectedPart, false)}
             >
-              <circle cx={selXPlus.x} cy={selXPlus.y} r={8} fill="rgba(56, 189, 248, 0.22)" stroke="#38bdf8" strokeWidth={1.5} />
-              <text x={selXPlus.x} y={selXPlus.y + 3} textAnchor="middle" fontSize={8.5} fontWeight={700} fill="#e0f2fe">
+              <circle
+                cx={selXPlus.x}
+                cy={selXPlus.y}
+                r={8}
+                fill="rgba(56, 189, 248, 0.22)"
+                stroke="#38bdf8"
+                strokeWidth={1.5}
+              />
+              <text
+                x={selXPlus.x}
+                y={selXPlus.y + 3}
+                textAnchor="middle"
+                fontSize={8.5}
+                fontWeight={700}
+                fill="#e0f2fe"
+              >
                 X
               </text>
             </g>
             {selZPlus && (
               <>
-                <line x1={selProj.x} y1={selProj.y} x2={selZPlus.x} y2={selZPlus.y} stroke="#94a3b8" strokeWidth={1.4} strokeDasharray="2 2" />
+                <line
+                  x1={selProj.x}
+                  y1={selProj.y}
+                  x2={selZPlus.x}
+                  y2={selZPlus.y}
+                  stroke="#94a3b8"
+                  strokeWidth={1.4}
+                  strokeDasharray="2 2"
+                />
                 <g
                   className="pointer-events-auto cursor-move"
                   onPointerDown={(e) => startGizmoSlide(e, selectedPart, true)}
                 >
-                  <circle cx={selZPlus.x} cy={selZPlus.y} r={6.5} fill="rgba(15, 23, 42, 0.78)" stroke="#cbd5e1" strokeWidth={1.2} />
-                  <text x={selZPlus.x} y={selZPlus.y + 2.8} textAnchor="middle" fontSize={7.5} fontWeight={600} fill="#f1f5f9">
+                  <circle
+                    cx={selZPlus.x}
+                    cy={selZPlus.y}
+                    r={6.5}
+                    fill="rgba(15, 23, 42, 0.78)"
+                    stroke="#cbd5e1"
+                    strokeWidth={1.2}
+                  />
+                  <text
+                    x={selZPlus.x}
+                    y={selZPlus.y + 2.8}
+                    textAnchor="middle"
+                    fontSize={7.5}
+                    fontWeight={600}
+                    fill="#f1f5f9"
+                  >
                     Z
                   </text>
                 </g>

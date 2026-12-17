@@ -1,11 +1,4 @@
-import type {
-  CameraState,
-  OpticalPart,
-  PartKind,
-  PresetDefinition,
-  RenderSettings,
-  SceneState,
-} from './types';
+import type { CameraState, OpticalPart, PartKind, PresetDefinition, RenderSettings, SceneState } from './types';
 
 let idCounter = 100;
 export function nextPartId(prefix = 'p'): string {
@@ -73,7 +66,14 @@ export function createPart(kind: PartKind, overrides: Partial<OpticalPart> = {})
       Object.assign(base, { x: 60, beamWidth: 18, beamHeight: 18, beamShape: 'circle', spectrum: 'd65', halfAngle: 0 });
       break;
     case 'point-source':
-      Object.assign(base, { x: 60, beamWidth: 4, beamHeight: 4, halfAngle: 26, spectrum: 'd65', importanceSample: true });
+      Object.assign(base, {
+        x: 60,
+        beamWidth: 4,
+        beamHeight: 4,
+        halfAngle: 26,
+        spectrum: 'd65',
+        importanceSample: true,
+      });
       break;
     case 'slit':
       Object.assign(base, { x: 130, slitWidth: 2.0, slitHeight: 34, outerSize: 70 });
@@ -127,20 +127,34 @@ export function createPart(kind: PartKind, overrides: Partial<OpticalPart> = {})
 
 export function partDefaultName(kind: PartKind): string {
   switch (kind) {
-    case 'collimated-source': return 'Collimated Source';
-    case 'point-source': return 'Point Source';
-    case 'slit': return 'Precision Slit';
-    case 'aperture-stop': return 'Aperture Stop';
-    case 'equilateral-prism': return 'Equilateral Prism';
-    case 'right-angle-prism': return 'Right-Angle Prism';
-    case 'biconvex-lens': return 'Biconvex Lens';
-    case 'plano-convex-lens': return 'Plano-Convex Lens';
-    case 'concave-lens': return 'Concave Lens';
-    case 'ball-lens': return 'Ball Lens';
-    case 'flat-mirror': return 'Flat Mirror';
-    case 'concave-mirror': return 'Concave Mirror';
-    case 'soap-film': return 'Soap Film';
-    case 'screen': return 'Measurement Screen';
+    case 'collimated-source':
+      return 'Collimated Source';
+    case 'point-source':
+      return 'Point Source';
+    case 'slit':
+      return 'Precision Slit';
+    case 'aperture-stop':
+      return 'Aperture Stop';
+    case 'equilateral-prism':
+      return 'Equilateral Prism';
+    case 'right-angle-prism':
+      return 'Right-Angle Prism';
+    case 'biconvex-lens':
+      return 'Biconvex Lens';
+    case 'plano-convex-lens':
+      return 'Plano-Convex Lens';
+    case 'concave-lens':
+      return 'Concave Lens';
+    case 'ball-lens':
+      return 'Ball Lens';
+    case 'flat-mirror':
+      return 'Flat Mirror';
+    case 'concave-mirror':
+      return 'Concave Mirror';
+    case 'soap-film':
+      return 'Soap Film';
+    case 'screen':
+      return 'Measurement Screen';
   }
 }
 
@@ -220,7 +234,8 @@ export const PRESETS: PresetDefinition[] = [
   {
     id: 'chromatic-aberration',
     name: 'Chromatic Aberration',
-    shortDesc: 'Single N-SF11 biconvex singlet showing strong longitudinal colour dispersion between blue and red foci.',
+    shortDesc:
+      'Single N-SF11 biconvex singlet showing strong longitudinal colour dispersion between blue and red foci.',
     exposureEV: 0.25,
     showRays: true,
     rayDensity: 5,
@@ -332,7 +347,8 @@ export const PRESETS: PresetDefinition[] = [
   {
     id: 'mirror-caustic',
     name: 'Mirror Caustic',
-    shortDesc: 'Concave spherical Al mirror (R = 200 mm) projecting a sharp cusp-shaped catacaustic with paraxial focus at R/2.',
+    shortDesc:
+      'Concave spherical Al mirror (R = 200 mm) projecting a sharp cusp-shaped catacaustic with paraxial focus at R/2.',
     exposureEV: 0.35,
     showRays: true,
     rayDensity: 7,
@@ -385,7 +401,8 @@ export const PRESETS: PresetDefinition[] = [
   {
     id: 'achromatic-doublet',
     name: 'Achromatic Doublet',
-    shortDesc: 'Matched N-BK7 crown + N-SF11 flint doublet (f ≈ 200 mm) bringing F (486 nm) and C (656 nm) to a common focus.',
+    shortDesc:
+      'Matched N-BK7 crown + N-SF11 flint doublet (f ≈ 200 mm) bringing F (486 nm) and C (656 nm) to a common focus.',
     exposureEV: 0.2,
     showRays: true,
     rayDensity: 5,
@@ -450,7 +467,8 @@ export const PRESETS: PresetDefinition[] = [
   {
     id: 'soap-film',
     name: 'Soap Film Interference',
-    shortDesc: 'Freestanding thin film (Airy s/p interference) projecting reflected & complementary transmitted fringes.',
+    shortDesc:
+      'Freestanding thin film (Airy s/p interference) projecting reflected & complementary transmitted fringes.',
     exposureEV: 0.4,
     showRays: true,
     rayDensity: 3,

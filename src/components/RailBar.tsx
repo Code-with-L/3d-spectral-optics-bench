@@ -131,9 +131,7 @@ export const RailBar: React.FC<RailBarProps> = ({
                   }`}
                 />
                 {major && (
-                  <div className="absolute top-2.5 -translate-x-1/2 text-[8.5px] font-mono-num text-slate-500">
-                    {m}
-                  </div>
+                  <div className="absolute top-2.5 -translate-x-1/2 text-[8.5px] font-mono-num text-slate-500">{m}</div>
                 )}
               </div>
             );
@@ -183,7 +181,8 @@ export const RailBar: React.FC<RailBarProps> = ({
         onClick={onOpenMethod}
         className="pointer-events-auto text-[10px] text-slate-500 hover:text-slate-300 transition-colors bg-[#07090d]/70 px-2.5 py-0.5 rounded-full backdrop-blur-sm border border-slate-800/60 cursor-pointer"
       >
-        Geometric optics · Unpolarised · No diffraction · Interference in thin films only · Drag to orbit, click &amp; drag part to slide
+        Geometric optics · Unpolarised · No diffraction · Interference in thin films only · Drag to orbit, click &amp;
+        drag part to slide
       </button>
     </div>
   );

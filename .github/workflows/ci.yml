@@ -22,8 +22,22 @@ jobs:
       - name: Type-check (strict)
         run: npx tsc --noEmit
 
-      - name: Physics tests
-        run: npx vitest run
+      - name: Lint
+        run: npm run lint
+
+      - name: Format check
+        run: npm run format:check
+
+      - name: Physics tests with coverage gate
+        run: npm run test:coverage
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: coverage/
+          retention-days: 14
 
       - name: Production build
         run: npm run build

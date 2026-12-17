@@ -11,13 +11,7 @@ export type MetalId = 'aluminum' | 'silver' | 'ideal';
 
 export type CoatingType = 'none' | 'mgf2-550' | 'custom-film';
 
-export type SpectrumType =
-  | 'equal-energy'
-  | 'd65'
-  | 'blackbody-3200k'
-  | 'laser-450'
-  | 'laser-532'
-  | 'laser-650';
+export type SpectrumType = 'equal-energy' | 'd65' | 'blackbody-3200k' | 'laser-450' | 'laser-532' | 'laser-650';
 
 export type PartKind =
   | 'collimated-source'

@@ -13,7 +13,10 @@ export const ValidationPanel: React.FC<ValidationPanelProps> = ({ engine }) => {
   const [gpuParity, setGpuParity] = useState<GpuParityResult | undefined>(undefined);
   const [runningGpu, setRunningGpu] = useState(false);
 
-  const rows = useMemo(() => runValidationSuite(gpuParity), [runCount, gpuParity]);
+  const rows = useMemo(() => {
+    void runCount; // re-run trigger: the suite is recomputed on demand
+    return runValidationSuite(gpuParity);
+  }, [runCount, gpuParity]);
 
   const passed = rows.filter((r) => r.status === 'pass').length;
   const failed = rows.filter((r) => r.status === 'fail').length;
@@ -63,7 +66,8 @@ export const ValidationPanel: React.FC<ValidationPanelProps> = ({ engine }) => {
           )}
         </div>
         <p className="text-[10px] text-slate-400 leading-snug">
-          Live TypeScript 3D reference ray traces compared against textbook Sellmeier, Airy &amp; paraxial formulas. No constants are tuned to pass.
+          Live TypeScript 3D reference ray traces compared against textbook Sellmeier, Airy &amp; paraxial formulas. No
+          constants are tuned to pass.
         </p>
         <div className="grid grid-cols-2 gap-1.5">
           <button
@@ -114,9 +118,15 @@ export const ValidationPanel: React.FC<ValidationPanelProps> = ({ engine }) => {
                     )}
                   </div>
                   <div className="grid grid-cols-3 text-[9.5px] font-mono-num text-slate-400">
-                    <span>exp <span className="text-slate-300">{r.expected}</span></span>
-                    <span>sim <span className="text-slate-100">{r.measured}</span></span>
-                    <span className="text-right">Δ <span className={r.status === 'fail' ? 'text-rose-300' : 'text-slate-300'}>{r.error}</span></span>
+                    <span>
+                      exp <span className="text-slate-300">{r.expected}</span>
+                    </span>
+                    <span>
+                      sim <span className="text-slate-100">{r.measured}</span>
+                    </span>
+                    <span className="text-right">
+                      Δ <span className={r.status === 'fail' ? 'text-rose-300' : 'text-slate-300'}>{r.error}</span>
+                    </span>
                   </div>
                   {r.note && <p className="text-[9px] text-slate-500 leading-snug pt-0.5">{r.note}</p>}
                 </div>
