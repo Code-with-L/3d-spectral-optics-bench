@@ -1,5 +1,6 @@
 import { expect, test, type ConsoleMessage, type Locator, type Page } from '@playwright/test';
 import { PRESETS } from '../src/physics/presets';
+import { boot, domClick } from './support';
 
 const consoleErrors = new WeakMap<Page, string[]>();
 const pageErrors = new WeakMap<Page, string[]>();
@@ -14,24 +15,6 @@ test.beforeEach(async ({ page }) => {
   });
   page.on('pageerror', (err) => crashes.push(String(err)));
 });
-
-async function boot(page: Page) {
-  await page.goto('/');
-  // The backend badge exists from the first render of TopBar
-  await expect(page.getByRole('button', { name: /WebGPU|WebGL2 Fallback|CPU Ref/ })).toBeVisible();
-  // Guard against a silent engine-init failure (Viewport shows this overlay instead of logging)
-  await expect(page.getByText('Renderer Initialization Failed')).toHaveCount(0);
-  await expect(page.getByText('GPU Device Lost')).toHaveCount(0);
-}
-
-/**
- * Software-rendered WebGL2 in headless Chromium keeps the main thread busy enough that
- * Playwright's real-input acknowledgment can starve for tens of seconds. Dispatching the
- * click event still runs the exact same React handler, without the input round-trip.
- */
-async function domClick(locator: Locator) {
-  await locator.dispatchEvent('click');
-}
 
 async function expectDownload(page: Page, button: Locator, namePattern: RegExp) {
   await expect(async () => {
@@ -110,7 +93,7 @@ test('share writes the scene hash and reloading it restores the preset', async (
 
 test('screen inspector exports PNG and CSV', async ({ page }) => {
   await boot(page);
-  await page.getByRole('button', { name: 'Screen' }).click();
+  await domClick(page.getByRole('button', { name: 'Screen', exact: true }));
 
   await expectDownload(page, page.getByRole('button', { name: 'Export PNG' }), /\.png$/);
   await expectDownload(page, page.getByRole('button', { name: 'Export CSV' }), /\.csv$/);

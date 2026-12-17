@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Camera } from 'lucide-react';
 import { createRenderEngine } from '../gpu/createEngine';
 import type { RenderEngine } from '../gpu/engineInterface';
 import { wavelengthToCss } from '../physics/color';
@@ -74,6 +75,8 @@ export const Viewport: React.FC<ViewportProps> = ({
   const [hoverPartId, setHoverPartId] = useState<string | null>(null);
   const [dragReadout, setDragReadout] = useState<string | null>(null);
   const [dragKind, setDragKind] = useState<DragMode['kind']>('none');
+  const [captureBusy, setCaptureBusy] = useState(false);
+  const [captureError, setCaptureError] = useState<string | null>(null);
 
   // Mirror latest props into refs for use inside engine callbacks (not read during render)
   useEffect(() => {
@@ -432,6 +435,32 @@ export const Viewport: React.FC<ViewportProps> = ({
     });
   };
 
+  const handleCapture = async () => {
+    const eng = engineRef.current;
+    if (!eng || captureBusy) return;
+    setCaptureBusy(true);
+    setCaptureError(null);
+    try {
+      const blob = await eng.captureFrame();
+      if (!blob) {
+        setCaptureError('Screenshot is not supported by this backend yet');
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `spectral-bench-${scene.presetId || 'custom'}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      setCaptureError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setCaptureBusy(false);
+    }
+  };
+
   // Project rail mm ticks (0..600)
   const railLabels = useMemo(() => {
     const out: { mm: number; x: number; y: number }[] = [];
@@ -653,6 +682,21 @@ export const Viewport: React.FC<ViewportProps> = ({
           style={{ left: clamp(selProj.x + 14, 12, size.w - 180), top: clamp(selProj.y - 34, 54, size.h - 40) }}
         >
           {dragReadout}
+        </div>
+      )}
+
+      {/* Viewport screenshot (canvas only, not the SVG overlays) */}
+      <button
+        onClick={() => void handleCapture()}
+        disabled={captureBusy}
+        title="Save viewport screenshot (PNG)"
+        className="absolute top-2 right-2 z-10 h-7 w-7 rounded-md bg-slate-900/70 border border-slate-700/50 text-slate-300 hover:text-white backdrop-blur flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-wait"
+      >
+        <Camera className="w-3.5 h-3.5" />
+      </button>
+      {captureError && (
+        <div className="absolute top-11 right-2 z-10 px-2 py-1 rounded bg-rose-950/90 border border-rose-400/40 text-rose-100 text-[10px] max-w-60">
+          {captureError}
         </div>
       )}
 

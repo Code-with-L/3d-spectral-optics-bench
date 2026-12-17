@@ -389,6 +389,10 @@ export class CpuEngine implements RenderEngine {
     };
   }
 
+  async captureFrame(): Promise<Blob | null> {
+    return new Promise((resolve) => this.canvas.toBlob((b) => resolve(b), 'image/png'));
+  }
+
   async readScreenData(slot: number, part: OpticalPart): Promise<ScreenBufferData | null> {
     if (slot < 0 || slot > 1) return null;
     const xyz = new Float32Array(this.specBuf.screensXyz[slot]);
