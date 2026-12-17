@@ -22,6 +22,9 @@ interface ScenePanelProps {
   onUpdateSettings: (patch: Partial<RenderSettings>, resetPhotons?: boolean, resetCamera?: boolean) => void;
   onResetCamera: () => void;
   onResetPreset: () => void;
+  onExportScene: () => void;
+  onImportScene: (file: File) => void;
+  importError: string | null;
 }
 
 export const ScenePanel: React.FC<ScenePanelProps> = ({
@@ -36,6 +39,9 @@ export const ScenePanel: React.FC<ScenePanelProps> = ({
   onUpdateSettings,
   onResetCamera,
   onResetPreset,
+  onExportScene,
+  onImportScene,
+  importError,
 }) => {
   const preset = PRESETS.find((p) => p.id === presetId);
   const sorted = [...parts].sort((a, b) => a.x - b.x);
@@ -48,6 +54,33 @@ export const ScenePanel: React.FC<ScenePanelProps> = ({
           {preset.shortDesc}
         </div>
       )}
+
+      {/* Scene file import / export */}
+      <section className="space-y-1.5">
+        <h3 className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Scene File</h3>
+        <div className="flex gap-1.5">
+          <button
+            onClick={onExportScene}
+            className="flex-1 h-7 rounded-md bg-slate-900/80 border border-slate-700/60 text-[11px] text-slate-200 hover:border-sky-400/60 hover:text-sky-200 cursor-pointer"
+          >
+            Export JSON
+          </button>
+          <label className="flex-1 h-7 rounded-md bg-slate-900/80 border border-slate-700/60 text-[11px] text-slate-200 hover:border-sky-400/60 hover:text-sky-200 cursor-pointer flex items-center justify-center">
+            Import JSON
+            <input
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) onImportScene(f);
+                e.target.value = '';
+              }}
+            />
+          </label>
+        </div>
+        {importError && <p className="text-[10px] text-rose-300">{importError}</p>}
+      </section>
 
       {/* Parts ordered along rail */}
       <section className="space-y-1.5">
