@@ -5,7 +5,8 @@ import { boot, domClick } from './support';
 test('viewport screenshot downloads a valid PNG of the canvas', async ({ page }) => {
   await boot(page);
   const button = page.locator('button[title="Save viewport screenshot (PNG)"]');
-  await expect(button).toBeVisible();
+  // Wait until the engine is attached: a click before that is a silent no-op
+  await expect(button).toBeEnabled({ timeout: 60_000 });
 
   await expect(async () => {
     const pending = page.waitForEvent('download', { timeout: 3000 }).catch(() => null);
