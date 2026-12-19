@@ -75,6 +75,7 @@ export const Viewport: React.FC<ViewportProps> = ({
   const [hoverPartId, setHoverPartId] = useState<string | null>(null);
   const [dragReadout, setDragReadout] = useState<string | null>(null);
   const [dragKind, setDragKind] = useState<DragMode['kind']>('none');
+  const [engineReady, setEngineReady] = useState(false);
   const [captureBusy, setCaptureBusy] = useState(false);
   const [captureError, setCaptureError] = useState<string | null>(null);
 
@@ -110,6 +111,7 @@ export const Viewport: React.FC<ViewportProps> = ({
           return;
         }
         engineRef.current = engine;
+        setEngineReady(true);
         const rect = hostRef.current?.getBoundingClientRect();
         const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
         if (rect && rect.width > 0 && rect.height > 0) {
@@ -127,6 +129,7 @@ export const Viewport: React.FC<ViewportProps> = ({
 
     return () => {
       cancelled = true;
+      setEngineReady(false);
       if (engineRef.current) {
         engineRef.current.dispose();
         engineRef.current = null;
@@ -688,7 +691,7 @@ export const Viewport: React.FC<ViewportProps> = ({
       {/* Viewport screenshot (canvas only, not the SVG overlays) */}
       <button
         onClick={() => void handleCapture()}
-        disabled={captureBusy}
+        disabled={!engineReady || captureBusy}
         title="Save viewport screenshot (PNG)"
         className="absolute top-2 right-2 z-10 h-7 w-7 rounded-md bg-slate-900/70 border border-slate-700/50 text-slate-300 hover:text-white backdrop-blur flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-wait"
       >

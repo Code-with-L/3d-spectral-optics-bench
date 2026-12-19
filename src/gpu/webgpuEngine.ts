@@ -626,8 +626,76 @@ export class WebGpuEngine implements RenderEngine {
   }
 
   async captureFrame(): Promise<Blob | null> {
-    // WebGPU canvas readback lands in the dedicated screenshot step (needs an offscreen COPY_SRC target).
-    return null;
+    if (this.disposed || this.deviceLost) return null;
+    const device = this.device;
+    const w = this.canvasW;
+    const h = this.canvasH;
+    try {
+      // Render the display pass into an offscreen COPY_SRC texture: the canvas
+      // context has no COPY_SRC usage, so it cannot be the copy source itself.
+      const tex = device.createTexture({
+        label: 'captureTarget',
+        size: [w, h],
+        format: this.format,
+        usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
+      });
+      const alignedRow = Math.ceil((w * 4) / 256) * 256; // copyTextureToBuffer needs 256-byte rows
+      const readBuf = device.createBuffer({
+        label: 'captureReadback',
+        size: alignedRow * h,
+        usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+      });
+
+      const enc = device.createCommandEncoder({ label: 'capture' });
+      const pass = enc.beginRenderPass({
+        label: 'captureDisplayPass',
+        colorAttachments: [
+          {
+            view: tex.createView(),
+            loadOp: 'clear',
+            storeOp: 'store',
+            clearValue: { r: 0, g: 0, b: 0, a: 1 },
+          },
+        ],
+      });
+      pass.setPipeline(this.displayPipeline);
+      pass.setBindGroup(0, this.displayBG);
+      pass.draw(3);
+      pass.end();
+      enc.copyTextureToBuffer({ texture: tex }, { buffer: readBuf, bytesPerRow: alignedRow, rowsPerImage: h }, [w, h]);
+      device.queue.submit([enc.finish()]);
+
+      await readBuf.mapAsync(GPUMapMode.READ);
+      const src = new Uint8Array(readBuf.getMappedRange());
+
+      const c2 = document.createElement('canvas');
+      c2.width = w;
+      c2.height = h;
+      const ctx2d = c2.getContext('2d');
+      if (!ctx2d) return null;
+      const img = ctx2d.createImageData(w, h);
+      const bgra = this.format.startsWith('bgra');
+      for (let y = 0; y < h; y++) {
+        const row = y * alignedRow;
+        for (let x = 0; x < w; x++) {
+          const s = row + x * 4;
+          const d = (y * w + x) * 4;
+          img.data[d] = src[bgra ? s + 2 : s];
+          img.data[d + 1] = src[s + 1];
+          img.data[d + 2] = src[bgra ? s : s + 2];
+          img.data[d + 3] = src[s + 3];
+        }
+      }
+      ctx2d.putImageData(img, 0, 0);
+
+      readBuf.unmap();
+      readBuf.destroy();
+      tex.destroy();
+      return new Promise((resolve) => c2.toBlob((b) => resolve(b), 'image/png'));
+    } catch (err) {
+      console.warn('[capture] WebGPU readback failed', err);
+      return null;
+    }
   }
 
   async readScreenData(slot: number, part: OpticalPart): Promise<ScreenBufferData | null> {
